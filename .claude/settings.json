@@ -23,7 +23,9 @@
       "ClaudeInChromeDomain(console.cloudinary.com)",
       "ClaudeInChromeDomain(console.firebase.google.com)",
       "ClaudeInChromeDomain(commons.wikimedia.org)",
-      "ClaudeInChromeDomain(api.openverse.org)"
+      "ClaudeInChromeDomain(api.openverse.org)",
+      "ClaudeInChromeDomain(motoscan-one.vercel.app)",
+      "ClaudeInChromeDomain(127.0.0.1:8790)"
     ]
   }
 }

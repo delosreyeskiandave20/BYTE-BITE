@@ -71,6 +71,7 @@ const designGroups = [
       'Satin Finish',
       'Flat Finish',
       'Two-Tone Paint',
+      'Custom Paint',
       'Custom Airbrush Paint',
       'Gradient Paint',
       'Color-Shifting Paint',
