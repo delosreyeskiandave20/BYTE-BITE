@@ -384,11 +384,16 @@ class _ShopContent extends StatelessWidget {
         // items scroll under them.
         if (showPicker || shops.isNotEmpty)
           PinnedHeaderSliver(
-            child: ColoredBox(
+            child: DecoratedBox(
               key: const ValueKey('shop-pinned-header'),
-              color: AppColors.paper,
+              decoration: const BoxDecoration(
+                color: AppColors.paper,
+                border: Border(bottom: BorderSide(color: AppColors.line)),
+              ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                // The chip rows run to the screen edges so a chip that does
+                // not fit slides off the edge instead of being cut mid-screen.
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -404,6 +409,7 @@ class _ShopContent extends StatelessWidget {
                     if (shops.isNotEmpty)
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Row(
                           children: visibleCategories.map((category) {
                             final selected = selectedCategory == category;
@@ -823,28 +829,34 @@ class _ShopPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Visit a shop',
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+        Padding(
+          padding: const EdgeInsets.only(left: 20, right: 12),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Visit a shop',
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-            ),
-            TextButton(
-              key: const ValueKey('shop-see-all'),
-              onPressed: onSeeAll,
-              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-              child: const Text('See all shops'),
-            ),
-          ],
+              TextButton(
+                key: const ValueKey('shop-see-all'),
+                onPressed: onSeeAll,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: const Text('See all shops'),
+              ),
+            ],
+          ),
         ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: [
               for (final shop in shops)
@@ -862,7 +874,17 @@ class _ShopPicker extends StatelessWidget {
                           size: 16,
                           color: AppColors.primary,
                         ),
-                        label: Text(shop.name),
+                        // Long names end in "…" so one shop never fills
+                        // the whole row.
+                        label: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 170),
+                          child: Text(
+                            shop.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        tooltip: shop.name,
                         selected: selected,
                         showCheckmark: false,
                         onSelected: (_) => onSelectShop(shop),

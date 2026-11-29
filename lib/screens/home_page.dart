@@ -140,7 +140,6 @@ class _DesignGroupRow extends StatelessWidget {
     'Mirror and Handlebar Designs': Icons.compare_arrows,
     'Decorative Designs': Icons.auto_awesome_outlined,
     'Windshield and Visor Designs': Icons.shield_outlined,
-    'Motorcycle Style Themes': Icons.two_wheeler,
   };
 
   static const _cardWidth = 156.0;
