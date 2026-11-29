@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/price_format.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/skeleton.dart';
 import 'chat_pages.dart';
 import 'shop_item_page.dart';
 
@@ -86,7 +87,7 @@ class ShopListPage extends StatelessWidget {
         builder: (context, _) {
           final shops = store.shops;
           if (store.isLoading && shops.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
+            return const SkeletonList(key: ValueKey('shop-list-loading'));
           }
           if (store.lastErrorMessage != null && shops.isEmpty) {
             return _Message(
@@ -264,7 +265,7 @@ class _ShopDetailPageState extends State<ShopDetailPage> {
             return Stack(
               children: [
                 if (widget.store.isLoading)
-                  const Center(child: CircularProgressIndicator())
+                  const SkeletonShopPage(key: ValueKey('shop-detail-loading'))
                 else
                   _Message(
                     key: const ValueKey('shop-detail-error'),

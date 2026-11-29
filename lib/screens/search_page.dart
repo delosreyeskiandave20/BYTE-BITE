@@ -10,6 +10,7 @@ import '../models/catalog_product.dart';
 import '../theme/app_theme.dart';
 import '../widgets/buy_options_button.dart';
 import '../widgets/load_error_banner.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/zoomable_image.dart';
 import 'shop_page.dart';
 
@@ -518,11 +519,7 @@ class _SearchPageState extends State<SearchPage> {
               ],
               if (hasQuery && _shopStore.isLoading) ...[
                 const SizedBox(height: 12),
-                const LinearProgressIndicator(
-                  minHeight: 3,
-                  color: AppColors.primary,
-                  backgroundColor: AppColors.primarySoft,
-                ),
+                const SkeletonResultRows(key: ValueKey('search-shops-loading')),
               ],
               if (hasQuery && _shopStore.lastErrorMessage != null) ...[
                 const SizedBox(height: 12),

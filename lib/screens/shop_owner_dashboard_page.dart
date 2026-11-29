@@ -12,6 +12,7 @@ import '../data/item_parts.dart';
 import '../data/item_specs.dart';
 import '../data/marketplace_link.dart';
 import '../widgets/motorcycle_checklist.dart';
+import '../widgets/skeleton.dart';
 import 'add_item_page.dart';
 import 'chat_pages.dart';
 
@@ -531,16 +532,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
         animation: widget.store,
         builder: (context, _) {
           if (_loadingShop) {
-            return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 12),
-                  Text('Loading your shop…'),
-                ],
-              ),
-            );
+            return const SkeletonDashboard(key: ValueKey('dashboard-loading'));
           }
           final shop = widget.store.shopForOwner(widget.ownerEmail);
           return ListView(

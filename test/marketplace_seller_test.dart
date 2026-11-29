@@ -8,6 +8,7 @@ import 'package:flutter_application_1/screens/online_store_page.dart';
 import 'package:flutter_application_1/screens/shop_page.dart';
 
 import 'fake_owner_auth.dart';
+import 'shop_tab_helpers.dart';
 
 const _owner = 'seller@motoscan.test';
 
@@ -118,6 +119,7 @@ void main() {
 
     final shop = store.shopForOwner(_owner)!;
     expect(onlineStoreForShop(shop), isNull);
+    await pickShopOnTab(tester, shop.id);
     final card = find.byKey(ValueKey('shop-card-${shop.id}'));
     await tester.scrollUntilVisible(
       card,

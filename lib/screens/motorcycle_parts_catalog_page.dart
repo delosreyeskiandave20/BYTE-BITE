@@ -8,6 +8,7 @@ import '../data/vehicle_parts_catalog.dart';
 import 'search_page.dart';
 import 'shop_page.dart';
 import '../theme/app_theme.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/zoomable_image.dart';
 
 class MotorcyclePartsCatalogPage extends StatefulWidget {
@@ -60,7 +61,7 @@ class _MotorcyclePartsCatalogPageState
             return _CatalogError(error: snapshot.error!);
           }
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const SkeletonCatalog(key: ValueKey('catalog-loading'));
           }
           return _buildCatalog(snapshot.data!);
         },

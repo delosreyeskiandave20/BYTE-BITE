@@ -11,6 +11,7 @@ import '../widgets/marketplace_logo.dart';
 import '../widgets/motoscan_wordmark.dart';
 import '../data/my_motorcycle.dart';
 import '../widgets/shop_item_card.dart';
+import '../widgets/skeleton.dart';
 import 'online_store_page.dart';
 import 'chat_pages.dart';
 import 'shop_browse_pages.dart';
@@ -41,6 +42,9 @@ class _ShopPageState extends State<ShopPage> {
   static const _marketplaceQuery = 'motorcycle parts';
 
   String _selectedCategory = _allCategories;
+
+  /// The one shop shown on the tab; null means the first shop.
+  String? _selectedShopId;
   late final TextEditingController _searchController;
   late String _searchQuery;
 
@@ -151,12 +155,7 @@ class _ShopPageState extends State<ShopPage> {
           animation: Listenable.merge([widget.store, myMotorcycle]),
           builder: (context, _) {
             if (widget.store.isLoading && widget.store.shops.isEmpty) {
-              return const _ShopStatus(
-                key: ValueKey('shop-loading'),
-                icon: Icons.storefront_outlined,
-                message: 'Loading shops…',
-                showProgress: true,
-              );
+              return const SkeletonList(key: ValueKey('shop-loading'));
             }
 
             final error = widget.store.lastErrorMessage;
@@ -183,6 +182,11 @@ class _ShopPageState extends State<ShopPage> {
                 query: widget.initialProductQuery,
                 initialShopName: widget.initialShopName,
                 selectedCategory: _selectedCategory,
+                selectedShopId: _selectedShopId,
+                onShopSelected: (shop) => setState(() {
+                  _selectedShopId = shop.id;
+                  _selectedCategory = _allCategories;
+                }),
                 searchQuery: _searchQuery,
                 searchController: _searchController,
                 onSearchChanged: (value) =>
@@ -209,6 +213,8 @@ class _ShopContent extends StatelessWidget {
     required this.query,
     required this.initialShopName,
     required this.selectedCategory,
+    required this.selectedShopId,
+    required this.onShopSelected,
     required this.searchQuery,
     required this.searchController,
     required this.onSearchChanged,
@@ -225,6 +231,10 @@ class _ShopContent extends StatelessWidget {
   final String? query;
   final String? initialShopName;
   final String selectedCategory;
+
+  /// Only this shop is listed, so the tab stays short; the chips switch it.
+  final String? selectedShopId;
+  final ValueChanged<Shop> onShopSelected;
   final String searchQuery;
   final TextEditingController searchController;
   final ValueChanged<String> onSearchChanged;
@@ -290,9 +300,15 @@ class _ShopContent extends StatelessWidget {
         .toList(growable: false);
     // On a single shop's own page there is nothing else to visit.
     final canVisit = initialShopName == null;
+    // One shop at a time: the chosen one, or the first when it is not in
+    // the current results.
+    final selectedEntry =
+        shops.where((entry) => entry.shop.id == selectedShopId).firstOrNull ??
+        shops.firstOrNull;
+    final shownShops = selectedEntry == null ? shops : [selectedEntry];
     final categories = <String>{
       _allCategories,
-      for (final entry in shops)
+      for (final entry in shownShops)
         for (final product in entry.products) product.category,
     };
     final visibleCategories = categories.contains(selectedCategory)
@@ -307,157 +323,197 @@ class _ShopContent extends StatelessWidget {
     );
     final activeQuery = searchQuery.trim();
 
-    return ListView(
+    final showPicker = canVisit && shops.length > 1;
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-      children: [
-        TextField(
-          controller: searchController,
-          onChanged: onSearchChanged,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: 'Search shops, parts, or locations',
-            prefixIcon: const Icon(Icons.search, color: AppColors.primary),
-            suffixIcon: searchQuery.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Clear shop search',
-                    onPressed: onClearSearch,
-                    icon: const Icon(Icons.close),
-                  ),
-            filled: true,
-            fillColor: AppColors.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(color: AppColors.lineStrong),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(color: AppColors.lineStrong),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        const _MyMotorcycleBar(),
-        const SizedBox(height: 20),
-        _SectionHeading(
-          title: !canVisit
-              ? (activeQuery.isEmpty
-                    ? 'All parts in this shop'
-                    : 'Parts in this shop for $activeQuery')
-              : activeQuery.isEmpty
-              ? 'Available shops'
-              : 'Available shops for $activeQuery',
-          subtitle: shops.isEmpty
-              ? 'No live listings yet'
-              : '${shops.length} ${shops.length == 1 ? 'shop' : 'shops'} · '
-                    '$productCount ${productCount == 1 ? 'product' : 'products'}',
-        ),
-        const SizedBox(height: 10),
-        if (canVisit && shops.length > 1) ...[
-          _ShopPicker(
-            shops: [for (final entry in shops) entry.shop],
-            onVisitShop: onVisitShop,
-            onSeeAll: onOpenShopList,
-          ),
-          const SizedBox(height: 10),
-        ],
-        if (shops.isEmpty)
-          FadeSlideIn(
-            key: const ValueKey('shop-empty'),
-            child: _EmptyShops(
-              query: activeQuery,
-              onClear: onClearSearch,
-              message: query == null
-                  ? null
-                  : 'No matching in-stock shop listings were found.',
-            ),
-          )
-        else ...[
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: visibleCategories.map((category) {
-                final selected = selectedCategory == category;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(category),
-                    selected: selected,
-                    onSelected: (_) => onCategorySelected(category),
-                    selectedColor: AppColors.primarySoft,
-                    backgroundColor: AppColors.surface,
-                    side: BorderSide(
-                      color: selected ? AppColors.primary : AppColors.line,
-                    ),
-                    labelStyle: TextStyle(
-                      color: selected ? AppColors.primary : AppColors.muted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    showCheckmark: false,
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...shops.map((entry) {
-            final products = selectedCategory == _allCategories
-                ? entry.products
-                : entry.products
-                      .where((product) => product.category == selectedCategory)
-                      .toList();
-            if (selectedCategory != _allCategories && products.isEmpty) {
-              return const SizedBox.shrink();
-            }
-            return FadeSlideIn(
-              key: ValueKey('shop-card-${entry.shop.id}'),
-              child: _ShopCard(
-                shop: entry.shop,
-                products: products,
-                myMotorcycle: mine,
-                onVisit: canVisit ? () => onVisitShop(entry.shop) : null,
-              ),
-            );
-          }),
-        ],
-        // Local shops are the point of MotoScan, so online marketplaces come
-        // after them as a fallback. A single shop's own page skips them.
-        if (canVisit) ...[
-          const SizedBox(height: 22),
-          OnlineStoresSection(
-            searchQuery: activeQuery,
-            sellerStores: [
-              for (final shop in store.shops) ?onlineStoreForShop(shop),
-            ],
-          ),
-        ],
-        if (canVisit && query == null) ...[
-          const SizedBox(height: 22),
-          const _SectionHeading(
-            title: 'Shop online',
-            subtitle: 'Not near a shop? Search these marketplaces.',
-          ),
-          const SizedBox(height: 10),
-          Row(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          sliver: SliverList.list(
             children: [
-              Expanded(
-                child: MarketplaceLogoButton(
-                  marketplace: Marketplaces.shopee,
-                  onPressed: () => onOpenMarketplace(Marketplaces.shopee),
+              TextField(
+                controller: searchController,
+                onChanged: onSearchChanged,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Search shops, parts, or locations',
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: AppColors.primary,
+                  ),
+                  suffixIcon: searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear shop search',
+                          onPressed: onClearSearch,
+                          icon: const Icon(Icons.close),
+                        ),
+                  filled: true,
+                  fillColor: AppColors.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                    borderSide: const BorderSide(color: AppColors.lineStrong),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                    borderSide: const BorderSide(color: AppColors.lineStrong),
+                  ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: MarketplaceLogoButton(
-                  marketplace: Marketplaces.lazada,
-                  onPressed: () => onOpenMarketplace(Marketplaces.lazada),
-                ),
+              const SizedBox(height: 12),
+              const _MyMotorcycleBar(),
+              const SizedBox(height: 20),
+              _SectionHeading(
+                title: !canVisit
+                    ? (activeQuery.isEmpty
+                          ? 'All parts in this shop'
+                          : 'Parts in this shop for $activeQuery')
+                    : activeQuery.isEmpty
+                    ? 'Available shops'
+                    : 'Available shops for $activeQuery',
+                subtitle: shops.isEmpty
+                    ? 'No live listings yet'
+                    : '${shops.length} ${shops.length == 1 ? 'shop' : 'shops'} · '
+                          '$productCount ${productCount == 1 ? 'product' : 'products'}',
               ),
+              const SizedBox(height: 10),
             ],
           ),
-        ],
+        ),
+        // The shop chips and categories stay at the top while the shop's
+        // items scroll under them.
+        if (showPicker || shops.isNotEmpty)
+          PinnedHeaderSliver(
+            child: ColoredBox(
+              key: const ValueKey('shop-pinned-header'),
+              color: AppColors.paper,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (showPicker) ...[
+                      _ShopPicker(
+                        shops: [for (final entry in shops) entry.shop],
+                        selectedShopId: selectedEntry?.shop.id,
+                        onSelectShop: onShopSelected,
+                        onSeeAll: onOpenShopList,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    if (shops.isNotEmpty)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: visibleCategories.map((category) {
+                            final selected = selectedCategory == category;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text(category),
+                                selected: selected,
+                                onSelected: (_) => onCategorySelected(category),
+                                selectedColor: AppColors.primarySoft,
+                                backgroundColor: AppColors.surface,
+                                side: BorderSide(
+                                  color: selected
+                                      ? AppColors.primary
+                                      : AppColors.line,
+                                ),
+                                labelStyle: TextStyle(
+                                  color: selected
+                                      ? AppColors.primary
+                                      : AppColors.muted,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                showCheckmark: false,
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          sliver: SliverList.list(
+            children: [
+              if (shops.isEmpty)
+                FadeSlideIn(
+                  key: const ValueKey('shop-empty'),
+                  child: _EmptyShops(
+                    query: activeQuery,
+                    onClear: onClearSearch,
+                    message: query == null
+                        ? null
+                        : 'No matching in-stock shop listings were found.',
+                  ),
+                )
+              else
+                ...shownShops.map((entry) {
+                  final products = selectedCategory == _allCategories
+                      ? entry.products
+                      : entry.products
+                            .where(
+                              (product) => product.category == selectedCategory,
+                            )
+                            .toList();
+                  if (selectedCategory != _allCategories && products.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return FadeSlideIn(
+                    key: ValueKey('shop-card-${entry.shop.id}'),
+                    child: _ShopCard(
+                      shop: entry.shop,
+                      products: products,
+                      myMotorcycle: mine,
+                      onVisit: canVisit ? () => onVisitShop(entry.shop) : null,
+                    ),
+                  );
+                }),
+              // Local shops are the point of MotoScan, so online marketplaces come
+              // after them as a fallback. A single shop's own page skips them.
+              if (canVisit) ...[
+                const SizedBox(height: 22),
+                OnlineStoresSection(
+                  searchQuery: activeQuery,
+                  sellerStores: [
+                    for (final shop in store.shops) ?onlineStoreForShop(shop),
+                  ],
+                ),
+              ],
+              if (canVisit && query == null) ...[
+                const SizedBox(height: 22),
+                const _SectionHeading(
+                  title: 'Shop online',
+                  subtitle: 'Not near a shop? Search these marketplaces.',
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: MarketplaceLogoButton(
+                        marketplace: Marketplaces.shopee,
+                        onPressed: () => onOpenMarketplace(Marketplaces.shopee),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: MarketplaceLogoButton(
+                        marketplace: Marketplaces.lazada,
+                        onPressed: () => onOpenMarketplace(Marketplaces.lazada),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -586,7 +642,9 @@ class _MyMotorcyclePickerState extends State<_MyMotorcyclePicker> {
                   );
                 }
                 if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const SkeletonLines(
+                    key: ValueKey('my-motorcycle-loading'),
+                  );
                 }
                 final needle = _query.trim().toLowerCase();
                 final current = myMotorcycle.model;
@@ -649,7 +707,6 @@ class _ShopStatus extends StatelessWidget {
     this.title,
     this.actionLabel,
     this.onAction,
-    this.showProgress = false,
     super.key,
   });
 
@@ -658,7 +715,6 @@ class _ShopStatus extends StatelessWidget {
   final String? title;
   final String? actionLabel;
   final VoidCallback? onAction;
-  final bool showProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -700,14 +756,6 @@ class _ShopStatus extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
-                if (showProgress) ...[
-                  const SizedBox(height: 16),
-                  const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.4),
-                  ),
-                ],
                 if (actionLabel != null && onAction != null) ...[
                   const SizedBox(height: 16),
                   FilledButton.tonalIcon(
@@ -754,16 +802,18 @@ class _SectionHeading extends StatelessWidget {
   }
 }
 
-/// "Visit a shop": a quick row of shops; tapping one opens its own page.
+/// "Visit a shop": a row of shops; tapping one shows only that shop below.
 class _ShopPicker extends StatelessWidget {
   const _ShopPicker({
     required this.shops,
-    required this.onVisitShop,
+    required this.selectedShopId,
+    required this.onSelectShop,
     required this.onSeeAll,
   });
 
   final List<Shop> shops;
-  final ValueChanged<Shop> onVisitShop;
+  final String? selectedShopId;
+  final ValueChanged<Shop> onSelectShop;
 
   /// Opens the list of every shop.
   final VoidCallback onSeeAll;
@@ -800,22 +850,34 @@ class _ShopPicker extends StatelessWidget {
               for (final shop in shops)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: ActionChip(
-                    key: ValueKey('visit-shop-${shop.id}'),
-                    avatar: const Icon(
-                      Icons.storefront_outlined,
-                      size: 16,
-                      color: AppColors.primary,
-                    ),
-                    label: Text(shop.name),
-                    onPressed: () => onVisitShop(shop),
-                    backgroundColor: AppColors.surface,
-                    side: const BorderSide(color: AppColors.line),
-                    labelStyle: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  child: Builder(
+                    builder: (context) {
+                      final selected = shop.id == selectedShopId;
+                      return ChoiceChip(
+                        key: ValueKey('visit-shop-${shop.id}'),
+                        avatar: Icon(
+                          selected
+                              ? Icons.storefront
+                              : Icons.storefront_outlined,
+                          size: 16,
+                          color: AppColors.primary,
+                        ),
+                        label: Text(shop.name),
+                        selected: selected,
+                        showCheckmark: false,
+                        onSelected: (_) => onSelectShop(shop),
+                        selectedColor: AppColors.primarySoft,
+                        backgroundColor: AppColors.surface,
+                        side: BorderSide(
+                          color: selected ? AppColors.primary : AppColors.line,
+                        ),
+                        labelStyle: TextStyle(
+                          color: selected ? AppColors.primary : AppColors.ink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      );
+                    },
                   ),
                 ),
             ],

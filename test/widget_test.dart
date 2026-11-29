@@ -37,6 +37,7 @@ import 'package:flutter_application_1/widgets/phone_frame.dart';
 import 'package:flutter_application_1/widgets/vehicle_variant_carousel.dart';
 
 import 'fake_owner_auth.dart';
+import 'shop_tab_helpers.dart';
 
 /// The bundled asset an [Image] shows, unwrapping the [ResizeImage] that
 /// `cacheWidth` adds; null for non-asset images.
@@ -469,6 +470,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await pickShopOnTab(
+      tester,
+      store.shopForOwner('test-owner@example.com')!.id,
+    );
 
     // The shop name is also a "Visit a shop" chip, so scroll to its card.
     await tester.scrollUntilVisible(
@@ -481,7 +486,8 @@ void main() {
     expect(find.text('Brake lever'), findsOneWidget);
     expect(find.text('₱275.00'), findsOneWidget);
     expect(find.text('3 in stock'), findsOneWidget);
-    expect(find.text('Out of stock'), findsOneWidget);
+    // Only this shop is shown, so no other shop's items are listed.
+    expect(find.text('Out of stock'), findsNothing);
 
     await store.updateProduct(
       ownerEmail: 'test-owner@example.com',

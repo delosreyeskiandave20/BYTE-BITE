@@ -7,6 +7,7 @@ import '../data/chat.dart';
 import '../data/price_format.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/skeleton.dart';
 import 'shop_item_page.dart';
 
 /// Opens the shop item a chat message asks about. Null leaves cards
@@ -380,7 +381,7 @@ class _ChatPageState extends State<ChatPage> {
         : ([for (final list in _earlierMessages.values) ...list, ...?current]
             ..sort((a, b) => a.sentAt.compareTo(b.sentAt)));
     if (stillLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonChat(key: ValueKey('chat-loading'));
     }
     if (messages == null || messages.isEmpty) {
       return Center(
@@ -838,7 +839,12 @@ class _ChatInboxPageState extends State<ChatInboxPage> {
             );
           }
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const SkeletonList(
+              key: ValueKey('inbox-loading'),
+              leadingSize: 44,
+              roundLeading: true,
+              card: false,
+            );
           }
           final list = snapshot.data!;
           if (list.isEmpty) {
