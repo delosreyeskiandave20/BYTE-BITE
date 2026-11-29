@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:flutter_application_1/data/accessories_maintenance_catalog.dart';
-import 'package:flutter_application_1/data/design_catalog.dart';
 import 'package:flutter_application_1/data/catalog_images.dart';
 import 'package:flutter_application_1/data/choice_descriptions.dart';
 import 'package:flutter_application_1/data/part_descriptions.dart';
@@ -281,7 +280,7 @@ void main() {
 
   test('maintenance has all 24 items and their supplied choices', () {
     expect(maintenanceItemCount, 24);
-    expect(maintenanceChoiceCount, 244);
+    expect(maintenanceChoiceCount, 239);
     expect(maintenanceGroups.map((group) => group.title), [
       'Engine Oil',
       'Oil Filter or Oil Strainer',
@@ -318,7 +317,7 @@ void main() {
 
   test('accessories has all supplied groups and unique choices', () {
     expect(accessoryItemCount, 35);
-    expect(accessoryChoiceCount, 317);
+    expect(accessoryChoiceCount, 312);
     expect(accessoryGroups.map((group) => group.title), [
       'Helmet',
       'Helmet Accessories',
@@ -360,8 +359,8 @@ void main() {
     final choices = accessoryGroups
         .expand((group) => group.itemChoices[group.title] ?? const <String>[])
         .toList();
-    expect(choices, hasLength(317));
-    expect(choices.toSet(), hasLength(317));
+    expect(choices, hasLength(312));
+    expect(choices.toSet(), hasLength(312));
     expect(choices, contains('Full-face helmet'));
     expect(choices, contains('Electric-motor diagnostic tool'));
   });
@@ -383,7 +382,7 @@ void main() {
     expect(find.text('View motorcycles'), findsOneWidget);
     expect(find.text('Accessories'), findsOneWidget);
     expect(find.text('Maintenance'), findsOneWidget);
-    expect(find.text('Design ideas'), findsOneWidget);
+    expect(find.text('Design ideas'), findsNothing);
   });
 
   testWidgets('shop owners have a separate sign-in route', (
@@ -804,23 +803,10 @@ void main() {
     }
   });
 
-  test('design photos are found by item file name', () async {
-    expect(
-      designImageSlug('LED Daytime Running Light (DRL)'),
-      'led_daytime_running_light_drl',
-    );
-    expect(designImageSlug('Body Stickers'), 'body_stickers');
-
+  test('the few design photos left are kept for parts search', () async {
     final images = await loadDesignImages(rootBundle);
     expect(images['led_headlight'], 'assets/design/led_headlight.png');
-    expect(images, hasLength(greaterThanOrEqualTo(5)));
-    final allSlugs = designGroups
-        .expand((group) => group.items)
-        .map(designImageSlug)
-        .toList();
-    // Every photo must belong to an item, and no two items share a name.
-    expect(allSlugs.toSet(), hasLength(allSlugs.length));
-    expect(allSlugs, containsAll(images.keys));
+    expect(images.keys, isNot(contains('racing_style')));
   });
 
   test('maintenance photos are named by group and choice', () async {
@@ -842,106 +828,13 @@ void main() {
     expect(allSlugs.toSet(), hasLength(allSlugs.length));
 
     // Every bundled photo must belong to a choice, so a typo fails here
-    // instead of silently showing an icon.
+    // instead of silently showing an icon. A few plain-named photos are the
+    // pictures parts search shows for parts of that name.
+    const partSearchPhotos = {'brake_fluid', 'chain_lube'};
     final photos = await loadMaintenanceImages(rootBundle);
-    expect(allSlugs, containsAll(photos.keys));
-  });
-
-  testWidgets('design items show their bundled photo, not the group icon', (
-    WidgetTester tester,
-  ) async {
-    await _pumpIntoMotoScan(tester);
-
-    final seatRow = find.byKey(const ValueKey('design-row-Seat Designs'));
-    await tester.scrollUntilVisible(
-      seatRow,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: seatRow,
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Image &&
-              (_assetName(widget)?.startsWith('assets/design/') ?? false),
-        ),
-      ),
-      findsWidgets,
-    );
-    expect(
-      find.descendant(
-        of: seatRow,
-        matching: find.byIcon(Icons.event_seat_outlined),
-      ),
-      findsNothing,
-    );
-    expect(find.text('Add an image to this choice'), findsNothing);
-  });
-
-  testWidgets('design buy buttons show shops without a detail panel', (
-    WidgetTester tester,
-  ) async {
-    await _pumpIntoMotoScan(tester);
-
-    // Each design group is a sideways row on Home; its first card is built.
-    expect(find.text('Design ideas'), findsOneWidget);
-    for (final group in designGroups) {
-      final item = group.items.first;
-      expect(find.text(group.title), findsOneWidget);
-      expect(find.byKey(ValueKey('design-image-$item')), findsOneWidget);
-      expect(find.byKey(ValueKey('buy-$item')), findsOneWidget);
-    }
-    expect(find.text('Add an image to this choice'), findsNothing);
-
-    await tester.ensureVisible(find.text('LED Headlight'));
-    await tester.pumpAndSettle();
-    final lightingRow = find.descendant(
-      of: find.byKey(const ValueKey('design-row-Lighting Designs')),
-      matching: find.byType(Scrollable),
-    );
-    for (final entry in {
-      'LED Headlight': 'assets/design/led_headlight.png',
-      'LED Tail Light': 'assets/design/led_tail_light.png',
-      'LED Signal Light': 'assets/design/led_signal_light.png',
-      'LED Turn Signal': 'assets/design/led_turn_signal.png',
-      'LED Daytime Running Light (DRL)':
-          'assets/design/led_daytime_running_light_drl.png',
-    }.entries) {
-      final card = find.byKey(ValueKey('design-image-${entry.key}'));
-      await tester.scrollUntilVisible(card, 120, scrollable: lightingRow);
-      expect(
-        find.descendant(
-          of: card,
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is Image && _assetNameOf(widget.image) == entry.value,
-          ),
-        ),
-        findsOneWidget,
-      );
-    }
-    final headlightBuy = find.byKey(const ValueKey('buy-LED Headlight'));
-    await tester.scrollUntilVisible(
-      headlightBuy,
-      -120,
-      scrollable: lightingRow,
-    );
-    // Centre the button so the bottom navigation bar cannot cover it.
-    await Scrollable.ensureVisible(
-      tester.element(headlightBuy),
-      alignment: 0.5,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(headlightBuy);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Where to buy LED Headlight'), findsOneWidget);
-    expect(find.text('No local shop has this item in stock.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('marketplace-Shopee')), findsOneWidget);
-    expect(find.byKey(const ValueKey('marketplace-Lazada')), findsOneWidget);
-    expect(find.text('WHERE TO FIND THIS PRODUCT'), findsNothing);
+    expect([...allSlugs, ...partSearchPhotos], containsAll(photos.keys));
+    // And every choice has its photo.
+    expect(photos.keys, containsAll(allSlugs));
   });
 
   testWidgets('search tab filters the sample catalog', (

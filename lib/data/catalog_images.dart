@@ -4,7 +4,8 @@ import 'image_slug.dart';
 
 export 'image_slug.dart';
 
-/// Folder that holds Design ideas photos, named by [designImageSlug].
+/// Folder that holds design part photos (wraps, decals, LED lights) used as
+/// pictures in parts search.
 const designImageFolder = 'assets/design/';
 
 /// Folder that holds Maintenance choice photos, named by
