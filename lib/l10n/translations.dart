@@ -919,4 +919,56 @@ const translations = <String, Map<String, String>>{
     'fil': 'Presyo (Pilipinas)',
     'ceb': 'Presyo (Pilipinas)',
   },
+  'Ratings & reviews': {
+    'fil': 'Mga rating at review',
+    'ceb': 'Mga rating ug review',
+  },
+  'Reviews of {shop}': {
+    'fil': 'Mga review ng {shop}',
+    'ceb': 'Mga review sa {shop}',
+  },
+  'See all {count} reviews': {
+    'fil': 'Tingnan lahat ng {count} review',
+    'ceb': 'Tan-awa ang tanang {count} ka review',
+  },
+  'See reviews': {
+    'fil': 'Tingnan ang mga review',
+    'ceb': 'Tan-awa ang mga review',
+  },
+  'Just now': {'fil': 'Ngayon lang', 'ceb': 'Karon lang'},
+  '{count} min ago': {
+    'fil': '{count} min ang nakalipas',
+    'ceb': '{count} min na ang milabay',
+  },
+  '{count} h ago': {
+    'fil': '{count} oras ang nakalipas',
+    'ceb': '{count} ka oras na ang milabay',
+  },
+  '{count} day ago': {
+    'fil': '{count} araw ang nakalipas',
+    'ceb': '{count} ka adlaw na ang milabay',
+  },
+  '{count} days ago': {
+    'fil': '{count} araw ang nakalipas',
+    'ceb': '{count} ka adlaw na ang milabay',
+  },
+  'Show password': {
+    'fil': 'Ipakita ang password',
+    'ceb': 'Ipakita ang password',
+  },
+  'Hide password': {'fil': 'Itago ang password', 'ceb': 'Tagoa ang password'},
+  'YOUR SHOP': {'fil': 'SHOP MO', 'ceb': 'IMONG SHOP'},
+  'Only you can see your shop for now. Buyers will see it once you add at least one item.':
+      {
+        'fil': 'Ikaw lang muna ang nakakakita ng shop mo. Makikita ito ng mga buyer kapag nagdagdag ka ng kahit isang item.',
+        'ceb': 'Ikaw lang sa pagkakaron ang makakita sa imong shop. Makita kini sa mga buyer kung makadugang ka og bisan usa ka item.',
+      },
+  'Why this rating? (required)': {
+    'fil': 'Bakit ganitong rating? (kailangan)',
+    'ceb': 'Nganong kini nga rating? (kinahanglan)',
+  },
+  'Tell others why you gave this rating (at least 5 characters).': {
+    'fil': 'Sabihin kung bakit ito ang rating mo (kahit 5 letra).',
+    'ceb': 'Isulti kung nganong kini ang imong rating (bisan 5 ka letra).',
+  },
 };

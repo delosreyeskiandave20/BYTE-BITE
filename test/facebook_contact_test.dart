@@ -126,69 +126,37 @@ void main() {
     );
   });
 
-  testWidgets('buyers message the shop on Facebook from an item', (
+  testWidgets('items offer only in-app chat, even if a link was saved', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final opened = <Uri>[];
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ShopItemPage(
-          shop: _shopWith('https://www.facebook.com/testshop.oro'),
-          product: _product,
-          chatService: ChatService(InMemoryChatBackend()),
-          openLink: (uri) async {
-            opened.add(uri);
-            return true;
-          },
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('message-on-facebook')),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('message-on-facebook')));
-    await tester.tap(find.byKey(const ValueKey('view-facebook-page')));
-    expect(opened.map((uri) => uri.toString()), [
-      'https://m.me/testshop.oro',
+    for (final contact in [
       'https://www.facebook.com/testshop.oro',
-    ]);
-    // The phone-number fallback is not shown for Facebook pages.
-    expect(find.byKey(const ValueKey('contact-seller-outside')), findsNothing);
-  });
-
-  testWidgets('older shops with a phone number still show Call or text', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(800, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ShopItemPage(
-          shop: _shopWith('09708738338'),
-          product: _product,
-          chatService: ChatService(InMemoryChatBackend()),
+      '09708738338',
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ShopItemPage(
+            key: ValueKey(contact),
+            shop: _shopWith(contact),
+            product: _product,
+            chatService: ChatService(InMemoryChatBackend()),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('message-seller')),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-
-    expect(find.byKey(const ValueKey('message-on-facebook')), findsNothing);
-    expect(find.text('Call or text: 09708738338'), findsOneWidget);
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('message-seller')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byKey(const ValueKey('message-seller')), findsOneWidget);
+      expect(find.byKey(const ValueKey('message-on-facebook')), findsNothing);
+      expect(find.byKey(const ValueKey('view-facebook-page')), findsNothing);
+      expect(find.textContaining('Call or text'), findsNothing);
+    }
   });
 }

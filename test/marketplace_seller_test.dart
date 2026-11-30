@@ -86,26 +86,19 @@ void main() {
     );
   });
 
-  testWidgets('an approved seller is listed with the Shopee & Lazada stores', (
+  testWidgets('a seller with a Shopee link is listed as a local shop', (
     tester,
   ) async {
     final store = await _sellerStore(marketplaceUrl: 'shopee.ph/motoseller');
     await tester.pumpWidget(MaterialApp(home: ShopPage(store: store)));
     await tester.pumpAndSettle();
 
-    // Not shown again as a local shop.
-    expect(
-      find.byKey(ValueKey('shop-card-${store.shopForOwner(_owner)!.id}')),
-      findsNothing,
-    );
-    final row = find.byKey(const ValueKey('online-store-motoseller'));
-    await tester.scrollUntilVisible(
-      row,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Moto Seller PH'), findsOneWidget);
-    expect(find.byTooltip('Seller on MotoScan'), findsOneWidget);
+    // The Shop tab has no separate online-stores list any more.
+    final shop = store.shopForOwner(_owner)!;
+    await pickShopOnTab(tester, shop.id);
+    expect(find.byKey(ValueKey('shop-card-${shop.id}')), findsOneWidget);
+    expect(find.byKey(const ValueKey('online-store-motoseller')), findsNothing);
+    expect(find.text('Shop online'), findsNothing);
 
     final online = onlineStoreForShop(store.shopForOwner(_owner)!)!;
     expect(online.items.single.name, 'Sintered brake pad');

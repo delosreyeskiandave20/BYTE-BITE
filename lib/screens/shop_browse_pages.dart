@@ -11,6 +11,7 @@ import '../widgets/skeleton.dart';
 import 'chat_pages.dart';
 import 'shop_item_page.dart';
 import '../l10n/app_text.dart';
+import '../data/sort_az.dart';
 
 /// Viewer-only shop browsing: a list of every shop, and a full-screen page per
 /// shop with that shop's items. Nothing here can add, edit or delete data.
@@ -90,7 +91,8 @@ class ShopListPage extends StatelessWidget {
         child: ListenableBuilder(
           listenable: store,
           builder: (context, _) {
-            final shops = store.shops;
+            // Shops with no items listed are not shown to buyers.
+            final shops = sortedAz(store.shopsWithItems, (shop) => shop.name);
             if (store.isLoading && shops.isEmpty) {
               return const SkeletonList(key: ValueKey('shop-list-loading'));
             }
@@ -200,7 +202,7 @@ class _ShopListTile extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    RatingBadge(shopId: shop.id),
+                    RatingBadge(shopId: shop.id, shopName: shop.name),
                   ],
                 ),
               ),
@@ -294,13 +296,36 @@ class _ShopDetailPageState extends State<ShopDetailPage> {
             savedShop.remember(shop);
             // Only this shop's own items, in stock first.
             final items = [
-              ...shop.products.where((item) => item.isAvailable),
-              ...shop.products.where((item) => !item.isAvailable),
+              ...sortedAz(
+                shop.products.where((item) => item.isAvailable),
+                (item) => item.name,
+              ),
+              ...sortedAz(
+                shop.products.where((item) => !item.isAvailable),
+                (item) => item.name,
+              ),
             ];
             return CustomScrollView(
               key: const ValueKey('shop-detail-scroll'),
               slivers: [
                 _ShopHeader(shop: shop),
+                // Ratings and comments first, so buyers and guests see what
+                // others think before browsing the items.
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: ShopReviewsSection(
+                      shopId: shop.id,
+                      shopName: shop.name,
+                      onMessageShop: () => openChatWithShop(
+                        context,
+                        shopId: shop.id,
+                        shopName: shop.name,
+                        openItem: chatItemOpenerFor(widget.store),
+                      ),
+                    ),
+                  ),
+                ),
                 if (items.isEmpty)
                   SliverFillRemaining(
                     hasScrollBody: false,
@@ -317,7 +342,8 @@ class _ShopDetailPageState extends State<ShopDetailPage> {
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
+                    // Room below for the "Message shop" button.
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 96),
                     sliver: SliverGrid.builder(
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
@@ -342,22 +368,6 @@ class _ShopDetailPageState extends State<ShopDetailPage> {
                       },
                     ),
                   ),
-                SliverPadding(
-                  // Room below for the "Message shop" button.
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 96),
-                  sliver: SliverToBoxAdapter(
-                    child: ShopReviewsSection(
-                      shopId: shop.id,
-                      shopName: shop.name,
-                      onMessageShop: () => openChatWithShop(
-                        context,
-                        shopId: shop.id,
-                        shopName: shop.name,
-                        openItem: chatItemOpenerFor(widget.store),
-                      ),
-                    ),
-                  ),
-                ),
               ],
             );
           },
@@ -456,7 +466,11 @@ class _ShopHeader extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          RatingBadge(shopId: shop.id, onDark: true),
+                          RatingBadge(
+                            shopId: shop.id,
+                            shopName: shop.name,
+                            onDark: true,
+                          ),
                         ],
                       ),
                     ),

@@ -5,6 +5,7 @@ import '../data/saved_shop.dart';
 import '../models/shop.dart';
 import '../theme/app_theme.dart';
 import '../l10n/app_text.dart';
+import '../data/sort_az.dart';
 
 /// "Saved 30 Nov, 2:15 PM".
 String savedTimeLabel(DateTime time) {
@@ -111,8 +112,14 @@ class SavedShopPage extends StatelessWidget {
     final shop = saved.shop;
     final photos = store ?? savedShop;
     final items = [
-      ...shop.products.where((item) => item.isAvailable),
-      ...shop.products.where((item) => !item.isAvailable),
+      ...sortedAz(
+        shop.products.where((item) => item.isAvailable),
+        (item) => item.name,
+      ),
+      ...sortedAz(
+        shop.products.where((item) => !item.isAvailable),
+        (item) => item.name,
+      ),
     ];
     return Scaffold(
       backgroundColor: AppColors.paper,
@@ -180,28 +187,6 @@ class SavedShopPage extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (shop.contact.trim().isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.call_outlined,
-                        size: 16,
-                        color: AppColors.muted,
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          shop.contact,
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
                 const SizedBox(height: 12),
               ],
             ),

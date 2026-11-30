@@ -12,6 +12,7 @@ import '../widgets/offline_widgets.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/zoomable_image.dart';
 import '../l10n/app_text.dart';
+import '../data/sort_az.dart';
 
 class MotorcyclePartsCatalogPage extends StatefulWidget {
   const MotorcyclePartsCatalogPage({
@@ -262,7 +263,7 @@ class _MotorcyclePartsCatalogPageState
               ),
               child: Column(
                 children: [
-                  for (final part in activeCategory.parts)
+                  for (final part in sortedNames(activeCategory.parts))
                     _VehiclePartTile(
                       brand: selected.brand,
                       model: selected.model,

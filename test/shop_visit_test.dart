@@ -263,6 +263,7 @@ void main() {
     final store = await _twoShops();
     addTearDown(store.dispose);
 
+    tester.view.physicalSize = const Size(390, 560);
     await tester.pumpWidget(MaterialApp(home: ShopPage(store: store)));
     await tester.pumpAndSettle();
     final chip = find.byKey(const ValueKey('shop-see-all'));
@@ -278,6 +279,6 @@ void main() {
     expect(chip.hitTestable(), findsOneWidget);
     final top = tester.getTopLeft(chip).dy;
     expect(top, greaterThanOrEqualTo(0));
-    expect(top, lessThan(150));
+    expect(top, lessThan(200)); // just under the app bar
   });
 }

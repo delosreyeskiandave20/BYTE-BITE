@@ -401,18 +401,12 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
                                       prefixIcon: const Icon(
                                         Icons.lock_outline,
                                       ),
-                                      suffixIcon: IconButton(
-                                        tooltip: _obscurePassword
-                                            ? 'Show password'
-                                            : 'Hide password',
+                                      suffixIcon: _PasswordEyeButton(
+                                        key: const ValueKey('toggle-password'),
+                                        hidden: _obscurePassword,
                                         onPressed: () => setState(
                                           () => _obscurePassword =
                                               !_obscurePassword,
-                                        ),
-                                        icon: Icon(
-                                          _obscurePassword
-                                              ? Icons.visibility_outlined
-                                              : Icons.visibility_off_outlined,
                                         ),
                                       ),
                                     ),
@@ -435,18 +429,14 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
                                         prefixIcon: const Icon(
                                           Icons.lock_outline,
                                         ),
-                                        suffixIcon: IconButton(
-                                          tooltip: _obscureConfirmPassword
-                                              ? 'Show confirm password'
-                                              : 'Hide confirm password',
+                                        suffixIcon: _PasswordEyeButton(
+                                          key: const ValueKey(
+                                            'toggle-confirm-password',
+                                          ),
+                                          hidden: _obscureConfirmPassword,
                                           onPressed: () => setState(
                                             () => _obscureConfirmPassword =
                                                 !_obscureConfirmPassword,
-                                          ),
-                                          icon: Icon(
-                                            _obscureConfirmPassword
-                                                ? Icons.visibility_outlined
-                                                : Icons.visibility_off_outlined,
                                           ),
                                         ),
                                       ),
@@ -672,6 +662,45 @@ class _ModeSwitch extends StatelessWidget {
       ),
       child: Row(
         children: [tab('Log in', true), tab('Create owner account', false)],
+      ),
+    );
+  }
+}
+
+/// The eye button inside a password field: a crossed-out eye while the
+/// password is hidden, an open eye while it is shown. It stays inside the
+/// field's rounded border and has no pop-up tooltip (which was cut off at
+/// the screen edge); screen readers still announce what it does.
+class _PasswordEyeButton extends StatelessWidget {
+  const _PasswordEyeButton({
+    required this.hidden,
+    required this.onPressed,
+    super.key,
+  });
+
+  final bool hidden;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Semantics(
+        button: true,
+        label: hidden ? tr('Show password') : tr('Hide password'),
+        excludeSemantics: true,
+        child: IconButton(
+          onPressed: onPressed,
+          iconSize: 22,
+          visualDensity: VisualDensity.compact,
+          style: IconButton.styleFrom(
+            foregroundColor: AppColors.muted,
+            shape: const CircleBorder(),
+          ),
+          icon: Icon(
+            hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          ),
+        ),
       ),
     );
   }

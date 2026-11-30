@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/buy_options_button.dart';
 import 'motorcycle_parts_catalog_page.dart';
 import '../l10n/app_text.dart';
+import '../data/sort_az.dart';
 
 class PartsCatalogPage extends StatefulWidget {
   const PartsCatalogPage({
@@ -29,13 +30,14 @@ class _PartsCatalogPageState extends State<PartsCatalogPage> {
   late final _shopStore = widget.shopStore ?? ShopStore.shared;
   String? _expandedProductId;
 
-  List<CatalogProduct> get _categoryProducts => catalogProducts
-      .where(
-        (product) =>
-            product.categoryId == widget.categoryId &&
-            !isMaintenanceOwnedCatalogProduct(product.name),
-      )
-      .toList(growable: false);
+  List<CatalogProduct> get _categoryProducts => sortedAz(
+    catalogProducts.where(
+      (product) =>
+          product.categoryId == widget.categoryId &&
+          !isMaintenanceOwnedCatalogProduct(product.name),
+    ),
+    (product) => product.name,
+  );
 
   @override
   Widget build(BuildContext context) {

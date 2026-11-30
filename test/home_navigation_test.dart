@@ -47,7 +47,7 @@ void main() {
 
     await tester.tap(find.text('Shop'));
     await tester.pumpAndSettle();
-    expect(find.text('Available shops').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('My messages').hitTestable(), findsOneWidget);
     expect(find.text('Browse parts').hitTestable(), findsNothing);
 
     await tester.binding.handlePopRoute();

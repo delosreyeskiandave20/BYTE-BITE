@@ -10,12 +10,16 @@ const _starColor = Color(0xFFF2A516);
 class RatingBadge extends StatelessWidget {
   const RatingBadge({
     required this.shopId,
+    this.shopName,
     this.onDark = false,
     this.service,
     super.key,
   });
 
   final String shopId;
+
+  /// When given, tapping the badge opens this shop's reviews.
+  final String? shopName;
 
   /// White text, for the shop page's photo header.
   final bool onDark;
@@ -30,7 +34,7 @@ class RatingBadge extends StatelessWidget {
       stream: reviews.summary(shopId),
       builder: (context, snapshot) {
         final summary = snapshot.data ?? RatingSummary.empty;
-        return Row(
+        final badge = Row(
           key: ValueKey('rating-badge-$shopId'),
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -55,10 +59,34 @@ class RatingBadge extends StatelessWidget {
                   fontWeight: summary.hasReviews
                       ? FontWeight.w800
                       : FontWeight.w500,
+                  decoration: shopName != null && summary.hasReviews
+                      ? TextDecoration.underline
+                      : null,
+                  decorationColor: textColor,
                 ),
               ),
             ),
           ],
+        );
+        final name = shopName;
+        if (name == null) return badge;
+        return Semantics(
+          button: true,
+          label: tr('See reviews'),
+          child: InkWell(
+            key: ValueKey('open-reviews-$shopId'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => openShopReviews(
+              context,
+              shopId: shopId,
+              shopName: name,
+              service: service,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: badge,
+            ),
+          ),
         );
       },
     );
@@ -88,10 +116,30 @@ class StarRow extends StatelessWidget {
   }
 }
 
-/// The Reviews part of a shop page: the average, every review, and a button
-/// to rate the shop (only for buyers who have messaged it).
-class ShopReviewsSection extends StatelessWidget {
-  const ShopReviewsSection({
+/// Opens every rating and comment for a shop. Anyone can read them, guests
+/// included; only buyers who have messaged the shop can post.
+Future<void> openShopReviews(
+  BuildContext context, {
+  required String shopId,
+  required String shopName,
+  VoidCallback? onMessageShop,
+  ReviewService? service,
+}) {
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ShopReviewsPage(
+        shopId: shopId,
+        shopName: shopName,
+        onMessageShop: onMessageShop,
+        service: service,
+      ),
+    ),
+  );
+}
+
+/// Full screen: the average, the 5★–1★ breakdown and every review.
+class ShopReviewsPage extends StatelessWidget {
+  const ShopReviewsPage({
     required this.shopId,
     required this.shopName,
     this.onMessageShop,
@@ -101,10 +149,61 @@ class ShopReviewsSection extends StatelessWidget {
 
   final String shopId;
   final String shopName;
+  final VoidCallback? onMessageShop;
+  final ReviewService? service;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.paper,
+      appBar: AppBar(
+        backgroundColor: AppColors.paper,
+        foregroundColor: AppColors.ink,
+        title: Text(
+          tr('Reviews of {shop}', {'shop': shopName}),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      body: ListView(
+        key: const ValueKey('shop-reviews-page'),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        children: [
+          ShopReviewsSection(
+            shopId: shopId,
+            shopName: shopName,
+            onMessageShop: onMessageShop,
+            service: service,
+            maxShown: null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Reviews part of a shop page: the average, how many of each star, the
+/// newest comments, and a button to rate the shop (only for buyers who have
+/// messaged it). Everyone can read it.
+class ShopReviewsSection extends StatelessWidget {
+  const ShopReviewsSection({
+    required this.shopId,
+    required this.shopName,
+    this.onMessageShop,
+    this.service,
+    this.maxShown = 3,
+    super.key,
+  });
+
+  final String shopId;
+  final String shopName;
 
   /// Opens the chat with this shop; shown to buyers who cannot rate yet.
   final VoidCallback? onMessageShop;
   final ReviewService? service;
+
+  /// How many reviews to list before "See all"; null lists every review.
+  final int? maxShown;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +216,8 @@ class ShopReviewsSection extends StatelessWidget {
         final mine = list
             .where((review) => review.reviewerUid == reviews.buyerUid)
             .firstOrNull;
+        final limit = maxShown;
+        final shown = limit == null ? list : list.take(limit).toList();
         return Container(
           key: const ValueKey('shop-reviews'),
           padding: const EdgeInsets.all(16),
@@ -129,33 +230,22 @@ class ShopReviewsSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const AppText(
-                'Reviews',
+                'Ratings & reviews',
                 style: TextStyle(
                   color: AppColors.ink,
                   fontSize: 17,
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              if (summary.hasReviews) ...[
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    StarRow(rating: summary.average.round()),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        '${summary.label} · ${tr(summary.count == 1 ? '{count} review' : '{count} reviews', {'count': summary.count})}',
-                        style: const TextStyle(
-                          color: AppColors.inkSoft,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
               const SizedBox(height: 10),
+              if (summary.hasReviews)
+                _RatingOverview(reviews: list, summary: summary)
+              else
+                const AppText(
+                  'No reviews yet. Buyers who message this shop can rate it.',
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+              const SizedBox(height: 12),
               _RateButton(
                 shopId: shopId,
                 shopName: shopName,
@@ -163,18 +253,30 @@ class ShopReviewsSection extends StatelessWidget {
                 service: reviews,
                 onMessageShop: onMessageShop,
               ),
-              if (list.isEmpty) ...[
-                const SizedBox(height: 10),
-                const AppText(
-                  'No reviews yet. Buyers who message this shop can rate it.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 13),
-                ),
-              ],
-              for (final review in list) ...[
-                const Divider(height: 22),
+              for (final review in shown) ...[
+                const Divider(height: 24),
                 _ReviewTile(
                   review: review,
                   isMine: review.reviewerUid == reviews.buyerUid,
+                ),
+              ],
+              if (limit != null && list.length > limit) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    key: const ValueKey('see-all-reviews'),
+                    onPressed: () => openShopReviews(
+                      context,
+                      shopId: shopId,
+                      shopName: shopName,
+                      onMessageShop: onMessageShop,
+                      service: service,
+                    ),
+                    child: Text(
+                      tr('See all {count} reviews', {'count': list.length}),
+                    ),
+                  ),
                 ),
               ],
             ],
@@ -185,6 +287,125 @@ class ShopReviewsSection extends StatelessWidget {
   }
 }
 
+/// Big average with stars, and a bar for each star level.
+class _RatingOverview extends StatelessWidget {
+  const _RatingOverview({required this.reviews, required this.summary});
+
+  final List<ShopReview> reviews;
+  final RatingSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = {
+      for (var stars = 1; stars <= 5; stars++)
+        stars: reviews.where((review) => review.rating == stars).length,
+    };
+    return Row(
+      key: const ValueKey('rating-overview'),
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Column(
+          children: [
+            Text(
+              summary.label,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 40,
+                fontWeight: FontWeight.w900,
+                height: 1,
+              ),
+            ),
+            const SizedBox(height: 4),
+            StarRow(rating: summary.average.round(), size: 15),
+            const SizedBox(height: 2),
+            Text(
+              tr(summary.count == 1 ? '{count} review' : '{count} reviews', {
+                'count': summary.count,
+              }),
+              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
+          ],
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            children: [
+              for (var stars = 5; stars >= 1; stars--)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 14,
+                        child: Text(
+                          '$stars',
+                          style: const TextStyle(
+                            color: AppColors.inkSoft,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 12,
+                        color: _starColor,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            key: ValueKey('rating-bar-$stars'),
+                            value: counts[stars]! / reviews.length,
+                            minHeight: 7,
+                            color: _starColor,
+                            backgroundColor: AppColors.line,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 22,
+                        child: Text(
+                          '${counts[stars]}',
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Just now", "5 min ago", "3 days ago", or a date.
+String reviewTimeLabel(DateTime? time, {DateTime? now}) {
+  if (time == null) return tr('Just now');
+  final ago = (now ?? DateTime.now()).difference(time);
+  if (ago.inMinutes < 1) return tr('Just now');
+  if (ago.inHours < 1) return tr('{count} min ago', {'count': ago.inMinutes});
+  if (ago.inDays < 1) return tr('{count} h ago', {'count': ago.inHours});
+  if (ago.inDays < 30) {
+    return tr(ago.inDays == 1 ? '{count} day ago' : '{count} days ago', {
+      'count': ago.inDays,
+    });
+  }
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  return '${time.day} ${months[time.month - 1]} ${time.year}';
+}
+
 class _ReviewTile extends StatelessWidget {
   const _ReviewTile({required this.review, required this.isMine});
 
@@ -193,14 +414,30 @@ class _ReviewTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final initial = review.name.isEmpty
+        ? '?'
+        : review.name.characters.first.toUpperCase();
+    return Row(
       key: ValueKey('review-${review.reviewerUid}'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Flexible(
-              child: Text(
+        CircleAvatar(
+          radius: 17,
+          backgroundColor: AppColors.primarySoft,
+          child: Text(
+            initial,
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
                 isMine ? '${review.name} ${tr('(you)')}' : review.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -210,22 +447,38 @@ class _ReviewTile extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            StarRow(rating: review.rating, size: 14),
-          ],
-        ),
-        if (review.text.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            review.text,
-            style: const TextStyle(
-              color: AppColors.inkSoft,
-              fontSize: 13,
-              height: 1.4,
-            ),
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  StarRow(rating: review.rating, size: 14),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      reviewTimeLabel(review.updatedAt),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (review.text.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  review.text,
+                  style: const TextStyle(
+                    color: AppColors.inkSoft,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
       ],
     );
   }
@@ -379,6 +632,14 @@ class _RateShopSheetState extends State<RateShopSheet> {
       setState(() => _error = tr('Tap the stars to choose a rating.'));
       return;
     }
+    if (_text.text.trim().length < ShopReview.minTextLength) {
+      setState(
+        () => _error = tr(
+          'Tell others why you gave this rating (at least 5 characters).',
+        ),
+      );
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -392,7 +653,7 @@ class _RateShopSheetState extends State<RateShopSheet> {
       );
       if (mounted) Navigator.of(context).pop();
     } on ReviewException catch (error) {
-      setState(() => _error = error.message);
+      setState(() => _error = tr(error.message));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -404,7 +665,7 @@ class _RateShopSheetState extends State<RateShopSheet> {
       await widget.service.delete(widget.shopId);
       if (mounted) Navigator.of(context).pop();
     } on ReviewException catch (error) {
-      setState(() => _error = error.message);
+      setState(() => _error = tr(error.message));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -474,7 +735,7 @@ class _RateShopSheetState extends State<RateShopSheet> {
               minLines: 2,
               maxLines: 4,
               decoration: InputDecoration(
-                labelText: tr('Your review (optional)'),
+                labelText: tr('Why this rating? (required)'),
                 hintText: tr('How was the service, price and parts?'),
                 border: OutlineInputBorder(),
               ),

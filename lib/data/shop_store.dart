@@ -241,6 +241,11 @@ class ShopStore extends ChangeNotifier {
   List<Shop> get shops =>
       List.unmodifiable(_shops.where((shop) => shop.isVerified));
 
+  /// Shops buyers see in the shop lists: verified and with at least one item
+  /// listed. A shop with no items yet stays hidden until its owner adds one.
+  List<Shop> get shopsWithItems =>
+      List.unmodifiable(shops.where((shop) => shop.products.isNotEmpty));
+
   /// The signed-in owner account, or null when signed out.
   OwnerAccount? get signedInAccount => _ownerAuth?.currentAccount;
 

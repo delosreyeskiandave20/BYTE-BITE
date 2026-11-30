@@ -5,7 +5,6 @@ import 'package:flutter_application_1/data/shop_store.dart';
 import 'package:flutter_application_1/screens/shop_page.dart';
 
 import 'fake_owner_auth.dart';
-import 'shop_tab_helpers.dart';
 
 Future<ShopStore> _marketplaceStore() async {
   final store = ShopStore(ownerAuth: FakeOwnerAuth());
@@ -70,7 +69,7 @@ Future<void> _search(WidgetTester tester, String query) async {
 }
 
 void main() {
-  testWidgets('public shop page shows saved shops before products are listed', (
+  testWidgets('a shop with no items is shown only to its signed-in owner', (
     WidgetTester tester,
   ) async {
     final store = ShopStore(ownerAuth: FakeOwnerAuth());
@@ -88,16 +87,22 @@ void main() {
     addTearDown(store.dispose);
 
     await _pumpShop(tester, store);
-    await pickShopOnTab(tester, store.shopForOwner('new@example.com')!.id);
-    // The shop name is also a "Visit a shop" chip, so scroll to its card.
-    await tester.scrollUntilVisible(
-      find.text('No products listed yet.'),
-      200,
-      scrollable: find.byType(Scrollable).first,
+    final id = store.shopForOwner('new@example.com')!.id;
+
+    // The owner is signed in: their shop comes first, marked as theirs,
+    // with a note that buyers cannot see it yet.
+    expect(find.byKey(ValueKey('shop-card-$id')), findsOneWidget);
+    expect(find.byKey(const ValueKey('your-shop-tag')), findsOneWidget);
+    expect(
+      find.textContaining('Only you can see your shop for now'),
+      findsOneWidget,
     );
 
-    expect(find.text('New Motorcycle Shop'), findsWidgets);
-    expect(find.text('No products listed yet.'), findsOneWidget);
+    // Buyers (signed out) do not see a shop with no items.
+    await store.signOut();
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('shop-card-$id')), findsNothing);
+    expect(find.byKey(ValueKey('visit-shop-$id')), findsNothing);
   });
 
   testWidgets('shop search filters by location, product, and clear action', (
@@ -109,13 +114,10 @@ void main() {
     await _search(tester, 'davao');
     expect(find.text('Beta Motors'), findsOneWidget);
     expect(find.text('Alpha Parts'), findsNothing);
-    expect(find.text('Available shops for davao'), findsOneWidget);
-    expect(find.text('1 shop · 1 product'), findsOneWidget);
 
     await tester.ensureVisible(find.byTooltip('Clear shop search'));
     await tester.tap(find.byTooltip('Clear shop search'));
     await tester.pumpAndSettle();
-    expect(find.text('Available shops'), findsOneWidget);
 
     await _search(tester, 'synthetic');
     expect(find.text('Synthetic engine oil'), findsOneWidget);
@@ -126,12 +128,12 @@ void main() {
     await tester.tap(find.byTooltip('Clear shop search'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Beta Motors'),
+      find.text('Beta Motors').first,
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Alpha Parts'), findsOneWidget);
-    expect(find.text('Beta Motors'), findsOneWidget);
+    expect(find.text('Alpha Parts'), findsWidgets);
+    expect(find.text('Beta Motors'), findsWidgets);
   });
 
   testWidgets('in-stock items are listed before unavailable items', (
@@ -166,14 +168,12 @@ void main() {
     await _pumpShop(tester, store);
 
     await _search(tester, 'nonexistentpart');
-    expect(find.text('No live listings yet'), findsOneWidget);
     expect(find.textContaining('No shop listings match'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Clear search'));
     await tester.tap(find.text('Clear search'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Available shops'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Alpha Parts'),
       200,

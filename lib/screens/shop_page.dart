@@ -1,25 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/saved_shop.dart';
 import '../data/item_parts.dart';
 import '../data/item_specs.dart';
-import '../data/marketplace.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_slide_in.dart';
-import '../widgets/marketplace_logo.dart';
 import '../widgets/motoscan_wordmark.dart';
 import '../widgets/offline_widgets.dart';
 import '../data/my_motorcycle.dart';
 import '../widgets/shop_item_card.dart';
 import '../widgets/shop_reviews.dart';
 import '../widgets/skeleton.dart';
-import 'online_store_page.dart';
 import 'chat_pages.dart';
 import 'shop_browse_pages.dart';
 import 'shop_item_page.dart';
 import '../l10n/app_text.dart';
+import '../data/sort_az.dart';
 
 /// Pseudo-category that shows every product in a shop.
 const _allCategories = 'All';
@@ -43,8 +40,6 @@ class ShopPage extends StatefulWidget {
 }
 
 class _ShopPageState extends State<ShopPage> {
-  static const _marketplaceQuery = 'motorcycle parts';
-
   String _selectedCategory = _allCategories;
 
   /// The one shop shown on the tab; null means the first shop.
@@ -79,16 +74,6 @@ class _ShopPageState extends State<ShopPage> {
         builder: (_) => ShopListPage(store: widget.store),
       ),
     );
-  }
-
-  Future<void> _openMarketplace(String marketplace) async {
-    final uri = Marketplaces.searchUri(marketplace, _marketplaceQuery);
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not open $marketplace.')));
-    }
   }
 
   @override
@@ -206,7 +191,6 @@ class _ShopPageState extends State<ShopPage> {
                       setState(() => _selectedCategory = category),
                   onVisitShop: _visitShop,
                   onOpenShopList: _openShopList,
-                  onOpenMarketplace: _openMarketplace,
                   error: error,
                 ),
               );
@@ -231,7 +215,6 @@ class _ShopContent extends StatelessWidget {
     required this.onSearchChanged,
     required this.onClearSearch,
     required this.onCategorySelected,
-    required this.onOpenMarketplace,
     required this.onVisitShop,
     required this.onOpenShopList,
     this.error,
@@ -251,7 +234,6 @@ class _ShopContent extends StatelessWidget {
   final ValueChanged<String> onSearchChanged;
   final VoidCallback onClearSearch;
   final ValueChanged<String> onCategorySelected;
-  final ValueChanged<String> onOpenMarketplace;
 
   /// Opens one shop on its own page.
   final ValueChanged<Shop> onVisitShop;
@@ -270,45 +252,58 @@ class _ShopContent extends StatelessWidget {
         : searchTokens(searchQuery.trim());
     final mine = myMotorcycle.model;
     final onlyFits = myMotorcycle.onlyFits;
-    final shops = store.shops
-        .where(
-          (shop) =>
-              // Approved Shopee/Lazada sellers are listed with the online
-              // stores below instead.
-              shop.liveMarketplaceLink == null &&
-              (initialShopName == null || shop.name == initialShopName),
-        )
-        .map((shop) {
-          final base = query == null
-              ? shop.products
-              : availableProductsForQuery(shop, query!);
-          final filtered = base
-              .where(
-                (product) =>
-                    (filterTokens.isEmpty ||
-                        shopProductMatchesTokens(
-                          shop,
-                          product,
-                          filterTokens,
-                        )) &&
-                    // Universal items always count as a match.
-                    (!onlyFits || product.fits(mine!)),
-              )
-              .toList(growable: false);
-          // In-stock products lead each shop; unavailable items stay visible so
-          // shoppers can still see what the shop carries.
-          final ordered = [
-            ...filtered.where((product) => product.isAvailable),
-            ...filtered.where((product) => !product.isAvailable),
-          ];
-          return (shop: shop, products: ordered);
-        })
-        .where(
-          (entry) =>
-              entry.products.isNotEmpty ||
-              (query == null && filterTokens.isEmpty && !onlyFits),
-        )
-        .toList(growable: false);
+    // A signed-in seller sees their own shop first, even before it has
+    // items. Buyers only see shops with at least one item listed.
+    final ownerEmail = store.signedInEmail;
+    final ownShop = ownerEmail == null ? null : store.shopForOwner(ownerEmail);
+    final shops =
+        [
+              ?ownShop,
+              ...sortedAz(
+                store.shopsWithItems.where((shop) => shop.id != ownShop?.id),
+                (shop) => shop.name,
+              ),
+            ]
+            .where(
+              (shop) => initialShopName == null || shop.name == initialShopName,
+            )
+            .map((shop) {
+              final base = query == null
+                  ? shop.products
+                  : availableProductsForQuery(shop, query!);
+              final filtered = base
+                  .where(
+                    (product) =>
+                        (filterTokens.isEmpty ||
+                            shopProductMatchesTokens(
+                              shop,
+                              product,
+                              filterTokens,
+                            )) &&
+                        // Universal items always count as a match.
+                        (!onlyFits || product.fits(mine!)),
+                  )
+                  .toList(growable: false);
+              // In-stock products lead each shop; unavailable items stay visible so
+              // shoppers can still see what the shop carries.
+              final ordered = [
+                ...sortedAz(
+                  filtered.where((product) => product.isAvailable),
+                  (product) => product.name,
+                ),
+                ...sortedAz(
+                  filtered.where((product) => !product.isAvailable),
+                  (product) => product.name,
+                ),
+              ];
+              return (shop: shop, products: ordered);
+            })
+            .where(
+              (entry) =>
+                  entry.products.isNotEmpty ||
+                  (query == null && filterTokens.isEmpty && !onlyFits),
+            )
+            .toList(growable: false);
     // On a single shop's own page there is nothing else to visit.
     final canVisit = initialShopName == null;
     // One shop at a time: the chosen one, or the first when it is not in
@@ -373,21 +368,20 @@ class _ShopContent extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const _MyMotorcycleBar(),
-              const SizedBox(height: 20),
-              _SectionHeading(
-                title: !canVisit
-                    ? (activeQuery.isEmpty
-                          ? 'All parts in this shop'
-                          : 'Parts in this shop for $activeQuery')
-                    : activeQuery.isEmpty
-                    ? 'Available shops'
-                    : 'Available shops for $activeQuery',
-                subtitle: shops.isEmpty
-                    ? 'No live listings yet'
-                    : '${shops.length} ${shops.length == 1 ? 'shop' : 'shops'} · '
-                          '$productCount ${productCount == 1 ? 'product' : 'products'}',
-              ),
-              const SizedBox(height: 10),
+              if (!canVisit) ...[
+                const SizedBox(height: 20),
+                _SectionHeading(
+                  title: activeQuery.isEmpty
+                      ? 'All parts in this shop'
+                      : 'Parts in this shop for $activeQuery',
+                  subtitle: shops.isEmpty
+                      ? 'No live listings yet'
+                      : '$productCount '
+                            '${productCount == 1 ? 'product' : 'products'}',
+                ),
+                const SizedBox(height: 10),
+              ] else
+                const SizedBox(height: 14),
             ],
           ),
         ),
@@ -410,6 +404,7 @@ class _ShopContent extends StatelessWidget {
                   children: [
                     if (showPicker) ...[
                       _ShopPicker(
+                        ownShopId: ownShop?.id,
                         shops: [for (final entry in shops) entry.shop],
                         selectedShopId: selectedEntry?.shop.id,
                         onSelectShop: onShopSelected,
@@ -486,48 +481,13 @@ class _ShopContent extends StatelessWidget {
                     key: ValueKey('shop-card-${entry.shop.id}'),
                     child: _ShopCard(
                       shop: entry.shop,
+                      isYours: entry.shop.id == ownShop?.id,
                       products: products,
                       myMotorcycle: mine,
                       onVisit: canVisit ? () => onVisitShop(entry.shop) : null,
                     ),
                   );
                 }),
-              // Local shops are the point of MotoScan, so online marketplaces come
-              // after them as a fallback. A single shop's own page skips them.
-              if (canVisit) ...[
-                const SizedBox(height: 22),
-                OnlineStoresSection(
-                  searchQuery: activeQuery,
-                  sellerStores: [
-                    for (final shop in store.shops) ?onlineStoreForShop(shop),
-                  ],
-                ),
-              ],
-              if (canVisit && query == null) ...[
-                const SizedBox(height: 22),
-                _SectionHeading(
-                  title: tr('Shop online'),
-                  subtitle: tr('Not near a shop? Search these marketplaces.'),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: MarketplaceLogoButton(
-                        marketplace: Marketplaces.shopee,
-                        onPressed: () => onOpenMarketplace(Marketplaces.shopee),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: MarketplaceLogoButton(
-                        marketplace: Marketplaces.lazada,
-                        onPressed: () => onOpenMarketplace(Marketplaces.lazada),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
             ],
           ),
         ),
@@ -826,9 +786,13 @@ class _ShopPicker extends StatelessWidget {
     required this.selectedShopId,
     required this.onSelectShop,
     required this.onSeeAll,
+    this.ownShopId,
   });
 
   final List<Shop> shops;
+
+  /// The signed-in seller's own shop, marked on its chip.
+  final String? ownShopId;
   final String? selectedShopId;
   final ValueChanged<Shop> onSelectShop;
 
@@ -879,7 +843,9 @@ class _ShopPicker extends StatelessWidget {
                       return ChoiceChip(
                         key: ValueKey('visit-shop-${shop.id}'),
                         avatar: Icon(
-                          selected
+                          shop.id == ownShopId
+                              ? Icons.person_rounded
+                              : selected
                               ? Icons.storefront
                               : Icons.storefront_outlined,
                           size: 16,
@@ -927,9 +893,13 @@ class _ShopCard extends StatelessWidget {
     required this.products,
     this.myMotorcycle,
     this.onVisit,
+    this.isYours = false,
   });
 
   final Shop shop;
+
+  /// The signed-in seller's own shop.
+  final bool isYours;
   final List<ShopProduct> products;
   final String? myMotorcycle;
 
@@ -963,6 +933,28 @@ class _ShopCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (isYours)
+                        Container(
+                          key: const ValueKey('your-shop-tag'),
+                          margin: const EdgeInsets.only(bottom: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const AppText(
+                            'YOUR SHOP',
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
                       Text(
                         shop.name,
                         maxLines: 2,
@@ -995,7 +987,7 @@ class _ShopCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 3),
-                      RatingBadge(shopId: shop.id),
+                      RatingBadge(shopId: shop.id, shopName: shop.name),
                     ],
                   ),
                 ),
@@ -1028,9 +1020,13 @@ class _ShopCard extends StatelessWidget {
           ],
           const Divider(height: 24, color: AppColors.line),
           if (products.isEmpty)
-            const AppText(
-              'No products listed yet.',
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
+            AppText(
+              isYours && shop.products.isEmpty
+                  ? 'Only you can see your shop for now. Buyers will see it '
+                        'once you add at least one item.'
+                  : 'No products listed yet.',
+              key: const ValueKey('empty-shop-note'),
+              style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
           Builder(
             builder: (context) {

@@ -167,6 +167,30 @@ void main() {
     expect(find.text('Details'), findsOneWidget);
   });
 
+  testWidgets('step 2 lists the parts from A to Z', (tester) async {
+    await _open(tester);
+    await tester.tap(_key('category-Wheels and Tires'));
+    await tester.pumpAndSettle();
+
+    String keyOf(Widget widget) => (widget.key! as ValueKey<String>).value;
+    final names = [
+      for (final widget in tester.widgetList(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget.key is ValueKey<String> &&
+              keyOf(widget).startsWith('part-') &&
+              !keyOf(widget).startsWith('part-custom') &&
+              keyOf(widget) != 'part-search',
+        ),
+      ))
+        keyOf(widget).substring('part-'.length),
+    ];
+    expect(names.length, greaterThan(3));
+    final sorted = [...names]
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    expect(names, sorted);
+  });
+
   testWidgets('step 2 lists, searches and selects one part', (tester) async {
     await _open(tester);
     await tester.tap(_key('category-Engine'));

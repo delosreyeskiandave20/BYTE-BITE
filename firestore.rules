@@ -229,11 +229,14 @@ service cloud.firestore {
     function validReview() {
       let data = request.resource.data;
       return data.keys().hasOnly(['rating', 'text', 'name', 'updatedAt'])
-        && data.keys().hasAll(['rating', 'name', 'updatedAt'])
+        && data.keys().hasAll(['rating', 'name', 'text', 'updatedAt'])
         && data.rating is int
         && data.rating >= 1
         && data.rating <= 5
-        && (!('text' in data) || (data.text is string && data.text.size() <= 500))
+        // Every review says why.
+        && data.text is string
+        && data.text.size() >= 5
+        && data.text.size() <= 500
         && data.name is string
         && data.name.size() >= 1
         && data.name.size() <= 60

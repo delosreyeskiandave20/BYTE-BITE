@@ -21,6 +21,9 @@ class ShopReview {
   });
 
   static const maxTextLength = 500;
+
+  /// Every review must say why: at least this many characters.
+  static const minTextLength = 5;
   static const maxNameLength = 60;
 
   final String reviewerUid;
@@ -134,7 +137,7 @@ class FirestoreReviewBackend implements ReviewBackend {
       await _reviews(shopId).doc(review.reviewerUid).set({
         'rating': review.rating,
         'name': review.name,
-        if (review.text.isNotEmpty) 'text': review.text,
+        'text': review.text,
         // Must be the server's time; the rules check it.
         'updatedAt': FieldValue.serverTimestamp(),
       });
@@ -241,7 +244,16 @@ class ReviewService {
     return ReviewService(FirestoreReviewBackend(firestore), chat);
   }
 
-  Stream<List<ShopReview>> reviews(String shopId) => backend.reviews(shopId);
+  /// Reviews with a comment. Older star-only reviews are hidden and not
+  /// counted in the average.
+  Stream<List<ShopReview>> reviews(String shopId) => backend
+      .reviews(shopId)
+      .map(
+        (list) => [
+          for (final review in list)
+            if (review.text.trim().length >= ShopReview.minTextLength) review,
+        ],
+      );
 
   Stream<RatingSummary> summary(String shopId) =>
       reviews(shopId).map(RatingSummary.of);
@@ -276,6 +288,11 @@ class ReviewService {
       throw const ReviewException('Enter your name (up to 60 letters).');
     }
     final trimmedText = text.trim();
+    if (trimmedText.length < ShopReview.minTextLength) {
+      throw const ReviewException(
+        'Tell others why you gave this rating (at least 5 characters).',
+      );
+    }
     if (trimmedText.length > ShopReview.maxTextLength) {
       throw const ReviewException('Keep the review under 500 characters.');
     }

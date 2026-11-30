@@ -619,10 +619,11 @@ class _AddItemPageState extends State<AddItemPage> {
   Widget _partStep() {
     final parts = partsByCategory[_category] ?? const <String>[];
     final needle = _partQuery.trim().toLowerCase();
+    // A to Z, so sellers find their part quickly.
     final shown = [
       for (final part in parts)
         if (part.toLowerCase().contains(needle)) part,
-    ];
+    ]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     final customError = _customPartError;
     return Column(
       key: const ValueKey('step-part'),

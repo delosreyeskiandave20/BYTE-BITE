@@ -208,6 +208,9 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
+        // No pink tint when the mouse is over a field, so every box looks
+        // the same.
+        hoverColor: Colors.transparent,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 13,

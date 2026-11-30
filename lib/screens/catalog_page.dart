@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/zoomable_image.dart';
 import '../widgets/buy_options_button.dart';
 import '../l10n/app_text.dart';
+import '../data/sort_az.dart';
 
 class CatalogPage extends StatefulWidget {
   const CatalogPage({
@@ -44,8 +45,10 @@ class _CatalogPageState extends State<CatalogPage> {
     });
   }
 
-  List<CatalogGroup> get _groups =>
-      _isMaintenance ? maintenanceGroups : accessoryGroups;
+  List<CatalogGroup> get _groups => sortedAz(
+    _isMaintenance ? maintenanceGroups : accessoryGroups,
+    (group) => group.title,
+  );
 
   /// The group whose choices are shown; the first one until another is picked.
   CatalogGroup get _selectedGroup => _groups.firstWhere(
@@ -331,7 +334,7 @@ class _CatalogGroupCard extends StatelessWidget {
                                 Icons.image_outlined,
                           )
                         : Column(
-                            children: group.items
+                            children: sortedNames(group.items)
                                 .asMap()
                                 .entries
                                 .map(
@@ -474,7 +477,7 @@ class _MaintenanceChoiceList extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 7),
-        ...choices.asMap().entries.map(
+        ...sortedNames(choices).asMap().entries.map(
           (entry) => Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: _MaintenanceChoiceCard(

@@ -102,9 +102,17 @@ class _SearchPageState extends State<SearchPage> {
       );
       if (score > 0) scored.add((product, score));
     }
-    scored.sort((a, b) => b.$2.compareTo(a.$2));
+    scored.sort((a, b) {
+      final byScore = b.$2.compareTo(a.$2);
+      if (byScore != 0) return byScore;
+      return _byName(a.$1.name, b.$1.name);
+    });
     return [for (final entry in scored) entry.$1];
   }
+
+  /// A to Z, ignoring upper/lower case.
+  static int _byName(String a, String b) =>
+      a.toLowerCase().compareTo(b.toLowerCase());
 
   /// Whether a catalog suggestion belongs under the selected filter chip.
   bool _suggestionMatchesFilter(PartSuggestion part) =>
@@ -132,7 +140,7 @@ class _SearchPageState extends State<SearchPage> {
           if (!libraryNames.contains(part.name.toLowerCase()) &&
               _suggestionMatchesFilter(part))
             part,
-      ];
+      ]..sort((a, b) => _byName(a.name, b.name));
     }
     final scored = <(PartSuggestion, int)>[];
     for (final part in _allPartSuggestions) {
@@ -148,7 +156,7 @@ class _SearchPageState extends State<SearchPage> {
     scored.sort((a, b) {
       final byScore = b.$2.compareTo(a.$2);
       if (byScore != 0) return byScore;
-      return a.$1.name.compareTo(b.$1.name);
+      return _byName(a.$1.name, b.$1.name);
     });
     return [for (final entry in scored) entry.$1];
   }
@@ -176,14 +184,14 @@ class _SearchPageState extends State<SearchPage> {
                   product.categoryId == _selectedCategory) &&
               !matchedIds.contains(product.id))
             product,
-      ],
+      ]..sort((a, b) => _byName(a.name, b.name)),
       [
         for (final part in _allPartSuggestions)
           if (!libraryNames.contains(part.name.toLowerCase()) &&
               _suggestionMatchesFilter(part) &&
               !matchedNames.contains(part.name.toLowerCase()))
             part,
-      ],
+      ]..sort((a, b) => _byName(a.name, b.name)),
     );
   }
 

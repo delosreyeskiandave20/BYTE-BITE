@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/saved_shop.dart';
 import '../data/chat.dart';
-import '../data/facebook_link.dart';
 import '../data/item_parts.dart';
 import '../data/price_format.dart';
 import '../models/shop.dart';
@@ -12,37 +10,12 @@ import '../widgets/shop_item_card.dart';
 import 'chat_pages.dart';
 import '../l10n/app_text.dart';
 
-/// Turns a shop's contact into a link: a PH mobile number becomes an SMS
-/// link, and web or Messenger addresses open in the browser/app.
-Uri? sellerContactUri(String contact) {
-  final text = contact.trim();
-  if (text.isEmpty) return null;
-  final digits = text.replaceAll(RegExp(r'[\s\-()]'), '');
-  if (RegExp(r'^\+?\d{7,15}$').hasMatch(digits)) {
-    return Uri(scheme: 'sms', path: digits);
-  }
-  final withScheme = text.startsWith(RegExp('https?://'))
-      ? text
-      : 'https://$text';
-  final uri = Uri.tryParse(withScheme);
-  return uri == null || uri.host.isEmpty || !uri.host.contains('.')
-      ? null
-      : uri;
-}
-
-/// Opens a link outside the app. Swappable for tests.
-typedef LinkOpener = Future<bool> Function(Uri uri);
-
-Future<bool> _openExternally(Uri uri) =>
-    launchUrl(uri, mode: LaunchMode.externalApplication);
-
 /// Buyer view of one shop item.
 class ShopItemPage extends StatefulWidget {
   const ShopItemPage({
     required this.shop,
     required this.product,
     this.myMotorcycle,
-    this.openLink,
     this.chatService,
     super.key,
   });
@@ -50,7 +23,6 @@ class ShopItemPage extends StatefulWidget {
   final Shop shop;
   final ShopProduct product;
   final String? myMotorcycle;
-  final LinkOpener? openLink;
 
   /// In-app chat with the seller. Defaults to [ChatService.shared].
   final ChatService? chatService;
@@ -61,15 +33,6 @@ class ShopItemPage extends StatefulWidget {
 
 class _ShopItemPageState extends State<ShopItemPage> {
   int _photo = 0;
-
-  Future<void> _messageSeller(Uri uri) async {
-    final opened = await (widget.openLink ?? _openExternally)(uri);
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not open the seller contact.')),
-      );
-    }
-  }
 
   void _zoom(List<ImageProvider> gallery, int index) {
     Navigator.of(context).push(
@@ -91,7 +54,6 @@ class _ShopItemPageState extends State<ShopItemPage> {
     // Viewed: keep this shop on the phone for offline mode.
     savedShop.remember(shop);
     final gallery = product.gallery;
-    final contact = sellerContactUri(shop.contact);
     final mine = widget.myMotorcycle;
     return Scaffold(
       backgroundColor: AppColors.paper,
@@ -324,36 +286,6 @@ class _ShopItemPageState extends State<ShopItemPage> {
                         icon: const Icon(Icons.chat_bubble_outline),
                         label: const AppText('Message seller'),
                       ),
-                      // The shop's Facebook page: opens Messenger directly.
-                      if (parseFacebookLink(shop.contact)
-                          case final facebook?) ...[
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          key: const ValueKey('message-on-facebook'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF1877F2),
-                            side: const BorderSide(color: Color(0xFF1877F2)),
-                          ),
-                          onPressed: () =>
-                              _messageSeller(facebook.messengerUri),
-                          icon: const Icon(Icons.facebook),
-                          label: const AppText('Message on Facebook'),
-                        ),
-                        TextButton(
-                          key: const ValueKey('view-facebook-page'),
-                          onPressed: () => _messageSeller(facebook.pageUri),
-                          child: const AppText('View Facebook page'),
-                        ),
-                      ] else if (contact != null) ...[
-                        // Older shops saved a phone number here.
-                        const SizedBox(height: 6),
-                        TextButton.icon(
-                          key: const ValueKey('contact-seller-outside'),
-                          onPressed: () => _messageSeller(contact),
-                          icon: const Icon(Icons.call_outlined, size: 18),
-                          label: Text('Call or text: ${shop.contact.trim()}'),
-                        ),
-                      ],
                     ],
                   ),
                 ),

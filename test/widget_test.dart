@@ -407,7 +407,7 @@ void main() {
     expect(find.textContaining('Firebase Authentication'), findsOneWidget);
   });
 
-  testWidgets('shop tab lists demo products, prices, location, and markets', (
+  testWidgets('shop tab lists demo products, prices and location only', (
     WidgetTester tester,
   ) async {
     await _pumpIntoMotoScan(tester);
@@ -422,18 +422,10 @@ void main() {
     expect(find.text('₱1,850.00'), findsOneWidget);
     expect(find.textContaining('Temporary demo:'), findsNothing);
 
-    // Online marketplaces are a fallback listed after the local shops.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('marketplace-Shopee')),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Shop online'), findsOneWidget);
-    expect(find.byKey(const ValueKey('marketplace-Lazada')), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.byKey(const ValueKey('marketplace-Shopee'))).dy,
-      greaterThan(tester.getTopLeft(find.text('MotoScan Demo Parts')).dy),
-    );
+    // No online-marketplace sections and no shop-count heading.
+    expect(find.byKey(const ValueKey('marketplace-Shopee')), findsNothing);
+    expect(find.text('Shop online'), findsNothing);
+    expect(find.text('Available shops'), findsNothing);
   });
 
   testWidgets('new owner products appear in the public shop list', (
@@ -1114,18 +1106,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final first = find.byKey(const ValueKey('catalog-group-Engine Oil'));
-    final second = find.byKey(
-      const ValueKey('catalog-group-Oil Filter or Oil Strainer'),
-    );
+    // Groups run A to Z: Air Filter first, then Battery.
+    final first = find.byKey(const ValueKey('catalog-group-Air Filter'));
+    final second = find.byKey(const ValueKey('catalog-group-Battery'));
     expect(tester.getTopLeft(first).dy, tester.getTopLeft(second).dy);
+    expect(tester.getTopLeft(first).dx, lessThan(tester.getTopLeft(second).dx));
     // The first group's choices show without any tap.
-    expect(find.text('Mineral oil'), findsOneWidget);
+    expect(find.text('Paper filter'), findsOneWidget);
 
-    await tester.tap(second);
+    final engineOil = find.byKey(const ValueKey('catalog-group-Engine Oil'));
+    await tester.ensureVisible(engineOil);
     await tester.pumpAndSettle();
-    expect(find.text('Spin-on filter'), findsOneWidget);
-    expect(find.text('Mineral oil'), findsNothing);
+    await tester.tap(engineOil);
+    await tester.pumpAndSettle();
+    expect(find.text('Mineral oil'), findsOneWidget);
+    expect(find.text('Paper filter'), findsNothing);
   });
 
   test('demo shop products show bundled photos', () async {
@@ -1619,6 +1614,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('32 accessory groups · 296 choices'), findsNothing);
+    // Groups run A to Z, so Helmet may be further along the row.
+    await tester.ensureVisible(find.text('Helmet'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Helmet'));
     await tester.pumpAndSettle();
     expect(find.text('Full-face helmet'), findsOneWidget);

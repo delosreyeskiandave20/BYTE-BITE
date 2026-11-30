@@ -8,15 +8,14 @@ import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/offline_widgets.dart';
 import '../widgets/load_error_banner.dart';
-import '../data/facebook_link.dart';
 import '../data/item_parts.dart';
 import '../data/item_specs.dart';
-import '../data/marketplace_link.dart';
 import '../widgets/motorcycle_checklist.dart';
 import '../widgets/skeleton.dart';
 import 'add_item_page.dart';
 import 'chat_pages.dart';
 import '../l10n/app_text.dart';
+import '../data/sort_az.dart';
 
 /// Form validator for fields that must not be blank.
 String? _requiredField(String? value, String label) {
@@ -656,51 +655,6 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
                           border: OutlineInputBorder(),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        key: const ValueKey('shop-contact'),
-                        controller: _contactController,
-                        keyboardType: TextInputType.url,
-                        autocorrect: false,
-                        decoration: InputDecoration(
-                          labelText: tr('Shop Facebook page (optional)'),
-                          hintText: 'e.g. facebook.com/yourshop',
-                          helperText:
-                              'Buyers tap "Message on Facebook" to chat with '
-                              'your shop in Messenger.',
-                          helperMaxLines: 2,
-                          prefixIcon: Icon(
-                            Icons.facebook,
-                            color: Color(0xFF1877F2),
-                          ),
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) => validateFacebookLink(value ?? ''),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        key: const ValueKey('shop-marketplace'),
-                        controller: _marketplaceController,
-                        keyboardType: TextInputType.url,
-                        autocorrect: false,
-                        decoration: InputDecoration(
-                          labelText: tr(
-                            'Shopee or Lazada store link (optional)',
-                          ),
-                          hintText: 'e.g. shopee.ph/yourshop',
-                          helperText:
-                              'Sell on Shopee or Lazada? Buyers will be sent '
-                              'there to buy your items.',
-                          helperMaxLines: 2,
-                          prefixIcon: Icon(Icons.storefront_outlined),
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: validateMarketplaceLink,
-                      ),
-                      if (shop != null && shop.marketplaceUrl.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        _MarketplaceStatus(approved: shop.marketplaceApproved),
-                      ],
                     ],
                   ),
                 ),
@@ -742,19 +696,15 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
                     alignment: Alignment.topCenter,
                     child: Column(
                       children: [
-                        for (
-                          var index = 0;
-                          index < shop.products.length;
-                          index++
-                        )
+                        for (final (index, product) in sortedAz(
+                          shop.products,
+                          (product) => product.name,
+                        ).indexed)
                           _OwnerProductTile(
-                            key: ValueKey(
-                              'owner-product-$index-${shop.products[index].id}',
-                            ),
-                            product: shop.products[index],
-                            onEdit: () => _editProduct(shop.products[index]),
-                            onDelete: () =>
-                                _deleteProduct(shop.products[index]),
+                            key: ValueKey('owner-product-$index-${product.id}'),
+                            product: product,
+                            onEdit: () => _editProduct(product),
+                            onDelete: () => _deleteProduct(product),
                           ),
                       ],
                     ),
@@ -1474,53 +1424,6 @@ class _EditProductSheetState extends State<_EditProductSheet> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Whether the seller's Shopee/Lazada link is live or waiting for review.
-class _MarketplaceStatus extends StatelessWidget {
-  const _MarketplaceStatus({required this.approved});
-
-  final bool approved;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = approved ? AppColors.success : AppColors.warning;
-    return Container(
-      key: const ValueKey('shop-marketplace-status'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: approved ? AppColors.successSoft : AppColors.warningSoft,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            approved ? Icons.verified_rounded : Icons.hourglass_top_rounded,
-            size: 18,
-            color: color,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              approved
-                  ? 'Live: your shop is listed under Shopee & Lazada stores.'
-                  : 'Waiting for review. We check that the store is yours '
-                        'before buyers are sent to it. Your shop still shows '
-                        'as a local shop until then.',
-              style: TextStyle(
-                color: color,
-                fontSize: AppType.caption,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
