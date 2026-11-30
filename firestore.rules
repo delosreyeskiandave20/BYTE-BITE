@@ -386,6 +386,13 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['sellerUnread'])
             && request.resource.data.sellerUnread == 0)
+          // Edit or delete your latest message: the preview follows the
+          // message's new text, in the same batch.
+          || (request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['lastMessage'])
+            && resource.data.lastSenderUid == request.auth.uid
+            && request.resource.data.lastMessage == getAfter(
+              /databases/$(database)/documents/chats/$(chatId)/messages/$(resource.data.lastMessageId)).data.text)
         );
       allow delete: if false;
 
@@ -413,7 +420,28 @@ service cloud.firestore {
           && request.resource.data.sentAt is int
           && validChatItem(
             getAfter(/databases/$(database)/documents/chats/$(chatId)).data.shopId);
-        allow update, delete: if false;
+        // The sender may edit or delete their own message for 3 hours
+        // after sending it. A deleted message keeps its place with empty
+        // text ("Message deleted") and cannot be changed again.
+        allow update: if signedIn()
+          && request.auth.uid == resource.data.senderUid
+          && resource.data.get('deleted', false) == false
+          && request.time < timestamp.value(resource.data.sentAt)
+            + duration.value(3, 'h')
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['text', 'editedAt', 'deleted'])
+          && (
+            // Edit.
+            (request.resource.data.get('deleted', false) == false
+              && request.resource.data.text is string
+              && request.resource.data.text.size() >= 1
+              && request.resource.data.text.size() <= 1000
+              && request.resource.data.editedAt is int)
+            // Delete.
+            || (request.resource.data.deleted == true
+              && request.resource.data.text == '')
+          );
+        allow delete: if false;
       }
     }
 

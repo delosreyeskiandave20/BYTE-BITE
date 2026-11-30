@@ -512,6 +512,17 @@ void main() {
       location: 'Cebu City, Cebu',
       description: '',
     );
+    // A shop picture and map pin are required before adding items.
+    await store.setShopBanner(
+      ownerEmail: 'test-owner@example.com',
+      photo: PickedPhoto(bytes: _onePixelPng, extension: 'png'),
+    );
+    await store.setShopLocation(
+      ownerEmail: 'test-owner@example.com',
+      latitude: 10.3157,
+      longitude: 123.8854,
+    );
+    uploads.count = 0; // Count only the item photos below.
     await tester.pumpWidget(
       MaterialApp(
         home: ShopOwnerDashboardPage(

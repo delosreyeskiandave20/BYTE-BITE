@@ -413,11 +413,15 @@ class _ChatPageState extends State<ChatPage> {
         final item = message.item;
         final openItem = widget.openItem;
         return _Bubble(
+          key: ValueKey('chat-message-${message.id}'),
           message: message,
           mine: message.senderUid == me,
-          onOpenItem: item == null || openItem == null
+          onOpenItem: item == null || openItem == null || message.deleted
               ? null
               : () => openItem(context, thread, item),
+          onLongPress: message.canBeChangedBy(me)
+              ? () => _showMessageActions(message)
+              : null,
         );
       },
     );
@@ -443,6 +447,122 @@ class _ChatPageState extends State<ChatPage> {
       _showError('Message not sent. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  /// The chat [message] belongs to: this one or one of the buyer's older
+  /// chats shown with it.
+  String _chatIdOf(ChatMessage message) {
+    for (final entry in _earlierMessages.entries) {
+      if (entry.value.any((m) => m.id == message.id)) return entry.key;
+    }
+    return widget.thread.id;
+  }
+
+  /// Edit or delete your own message, for 3 hours after sending it.
+  Future<void> _showMessageActions(ChatMessage message) async {
+    final until = TimeOfDay.fromDateTime(message.changeableUntil)
+        .format(context);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+              child: Text(
+                tr('You can edit or delete this message until {time}.', {
+                  'time': until,
+                }),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+            ),
+            ListTile(
+              key: const ValueKey('chat-message-edit'),
+              leading: const Icon(Icons.edit_outlined),
+              title: const AppText('Edit message'),
+              onTap: () => Navigator.of(context).pop('edit'),
+            ),
+            ListTile(
+              key: const ValueKey('chat-message-delete'),
+              leading: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.danger,
+              ),
+              title: const AppText(
+                'Delete message',
+                style: TextStyle(color: AppColors.danger),
+              ),
+              onTap: () => Navigator.of(context).pop('delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'edit') await _editMessage(message);
+    if (action == 'delete') await _deleteMessage(message);
+  }
+
+  Future<void> _editMessage(ChatMessage message) async {
+    final text = await showDialog<String>(
+      context: context,
+      builder: (context) => _EditMessageDialog(initial: message.text),
+    );
+    if (text == null || !mounted) return;
+    await _change(
+      () => widget.service.editMessage(
+        _chatIdOf(message),
+        message,
+        text,
+        asSeller: widget.asSeller,
+      ),
+    );
+  }
+
+  Future<void> _deleteMessage(ChatMessage message) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const AppText('Delete this message?'),
+        content: const AppText(
+          'It will show as "Message deleted" for both of you.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const AppText('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('chat-message-delete-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const AppText('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _change(
+      () => widget.service.deleteMessage(
+        _chatIdOf(message),
+        message,
+        asSeller: widget.asSeller,
+      ),
+    );
+  }
+
+  Future<void> _change(Future<void> Function() change) async {
+    try {
+      await change();
+    } on ChatException catch (error) {
+      _showError(tr(error.message));
+    } catch (_) {
+      _showError(
+        tr('Message not changed. Check your connection and try again.'),
+      );
     }
   }
 
@@ -559,15 +679,26 @@ class _ChatPageState extends State<ChatPage> {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.mine, this.onOpenItem});
+  const _Bubble({
+    required this.message,
+    required this.mine,
+    this.onOpenItem,
+    this.onLongPress,
+    super.key,
+  });
 
   final ChatMessage message;
   final bool mine;
   final VoidCallback? onOpenItem;
 
+  /// Opens Edit / Delete; null when this message can no longer be changed.
+  final VoidCallback? onLongPress;
+
   @override
   Widget build(BuildContext context) {
-    return Align(
+    final textColor = mine ? Colors.white : AppColors.ink;
+    final softColor = mine ? Colors.white70 : AppColors.muted;
+    final bubble = Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -591,29 +722,105 @@ class _Bubble extends StatelessWidget {
                 ? CrossAxisAlignment.end
                 : CrossAxisAlignment.start,
             children: [
-              if (message.item case final item?) ...[
-                _ChatItemCard(item: item, onTap: onOpenItem),
-                const SizedBox(height: 7),
-              ],
-              Text(
-                message.text,
-                style: TextStyle(
-                  color: mine ? Colors.white : AppColors.ink,
-                  height: 1.35,
+              if (message.deleted)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.block_rounded, size: 14, color: softColor),
+                    const SizedBox(width: 5),
+                    AppText(
+                      'Message deleted',
+                      key: const ValueKey('chat-message-deleted'),
+                      style: TextStyle(
+                        color: softColor,
+                        fontStyle: FontStyle.italic,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                if (message.item case final item?) ...[
+                  _ChatItemCard(item: item, onTap: onOpenItem),
+                  const SizedBox(height: 7),
+                ],
+                Text(
+                  message.text,
+                  style: TextStyle(color: textColor, height: 1.35),
                 ),
-              ),
+              ],
               const SizedBox(height: 3),
               Text(
-                _timeLabel(message.sentAt),
-                style: TextStyle(
-                  color: mine ? Colors.white70 : AppColors.muted,
-                  fontSize: 10,
-                ),
+                message.edited && !message.deleted
+                    ? '${tr('Edited')} · ${_timeLabel(message.sentAt)}'
+                    : _timeLabel(message.sentAt),
+                style: TextStyle(color: softColor, fontSize: 10),
               ),
             ],
           ),
         ),
       ),
+    );
+    final onLongPress = this.onLongPress;
+    if (onLongPress == null) return bubble;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPress: onLongPress,
+      child: bubble,
+    );
+  }
+}
+
+/// Edits the text of your own message.
+class _EditMessageDialog extends StatefulWidget {
+  const _EditMessageDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_EditMessageDialog> createState() => _EditMessageDialogState();
+}
+
+class _EditMessageDialogState extends State<_EditMessageDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+    Navigator.of(context).pop(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const AppText('Edit message'),
+      content: TextField(
+        key: const ValueKey('chat-edit-input'),
+        controller: _controller,
+        autofocus: true,
+        minLines: 1,
+        maxLines: 5,
+        maxLength: maxChatMessageLength,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(border: OutlineInputBorder()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const AppText('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('chat-edit-save'),
+          onPressed: _save,
+          child: const AppText('Save'),
+        ),
+      ],
     );
   }
 }
@@ -1019,9 +1226,14 @@ class _InboxTile extends StatelessWidget {
                 ),
               ),
             Text(
-              thread.lastMessage,
+              thread.lastMessage.isEmpty
+                  ? tr('Message deleted')
+                  : thread.lastMessage,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              style: thread.lastMessage.isEmpty
+                  ? const TextStyle(fontStyle: FontStyle.italic)
+                  : null,
             ),
           ],
         ),

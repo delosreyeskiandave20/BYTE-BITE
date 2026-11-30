@@ -156,6 +156,8 @@ class ChatMessage {
     required this.text,
     required this.sentAt,
     this.item,
+    this.editedAt,
+    this.deleted = false,
   });
 
   factory ChatMessage.fromMap(String id, Map<String, dynamic> map) {
@@ -165,8 +167,14 @@ class ChatMessage {
       text: map['text'] as String? ?? '',
       sentAt: (map['sentAt'] as num?)?.toInt() ?? 0,
       item: ChatItem.fromMap(map),
+      editedAt: (map['editedAt'] as num?)?.toInt(),
+      deleted: map['deleted'] == true,
     );
   }
+
+  /// How long after sending a message its sender may still edit or delete
+  /// it. The Firestore rules allow the same.
+  static const changeWindow = Duration(hours: 3);
 
   final String id;
   final String senderUid;
@@ -178,11 +186,44 @@ class ChatMessage {
   /// The item this message asks about, if the buyer sent it from an item.
   final ChatItem? item;
 
+  /// When the sender last edited it (epoch milliseconds), or null.
+  final int? editedAt;
+
+  /// The sender deleted it: shown as "Message deleted".
+  final bool deleted;
+
+  bool get edited => editedAt != null;
+
+  /// The last moment the sender may edit or delete it.
+  DateTime get changeableUntil =>
+      DateTime.fromMillisecondsSinceEpoch(sentAt).add(changeWindow);
+
+  /// Whether [uid] may still edit or delete it at [now]: only its sender,
+  /// within [changeWindow] of sending, and not once deleted.
+  bool canBeChangedBy(String? uid, {DateTime? now}) =>
+      uid != null &&
+      uid == senderUid &&
+      !deleted &&
+      (now ?? DateTime.now()).isBefore(changeableUntil);
+
+  ChatMessage copyWith({String? text, int? editedAt, bool? deleted}) =>
+      ChatMessage(
+        id: id,
+        senderUid: senderUid,
+        text: text ?? this.text,
+        sentAt: sentAt,
+        item: item,
+        editedAt: editedAt ?? this.editedAt,
+        deleted: deleted ?? this.deleted,
+      );
+
   Map<String, dynamic> toMap() => {
     'senderUid': senderUid,
     'text': text,
     'sentAt': sentAt,
     ...?item?.toMap(),
+    'editedAt': ?editedAt,
+    if (deleted) 'deleted': true,
   };
 }
 
@@ -224,6 +265,16 @@ abstract class ChatBackend {
   });
 
   Future<void> markRead(String chatId, {required bool asSeller});
+
+  /// Changes the signed-in user's own message: new [text], or [deleted]
+  /// (its text is then cleared). Keeps the chat preview in step when it is
+  /// the latest message.
+  Future<void> changeMessage(
+    String chatId,
+    String messageId, {
+    String? text,
+    bool deleted = false,
+  });
 }
 
 /// Chats in Cloud Firestore. Guests sign in with Firebase Anonymous Auth.
@@ -386,6 +437,31 @@ class FirestoreChatBackend implements ChatBackend {
       asSeller ? 'sellerUnread' : 'buyerUnread': 0,
     });
   }
+
+  @override
+  Future<void> changeMessage(
+    String chatId,
+    String messageId, {
+    String? text,
+    bool deleted = false,
+  }) async {
+    final chatRef = _chats.doc(chatId);
+    final newText = deleted ? '' : text ?? '';
+    final batch = _firestore.batch();
+    batch.update(chatRef.collection('messages').doc(messageId), {
+      'text': newText,
+      if (deleted)
+        'deleted': true
+      else
+        'editedAt': DateTime.now().millisecondsSinceEpoch,
+    });
+    // The chat list shows the latest message: keep it in step.
+    final chat = await chatRef.get();
+    if (chat.data()?['lastMessageId'] == messageId) {
+      batch.update(chatRef, {'lastMessage': newText});
+    }
+    await batch.commit();
+  }
 }
 
 /// Keeps chats in memory. Used by tests and by previews without Firebase.
@@ -488,6 +564,54 @@ class InMemoryChatBackend implements ChatBackend {
     _threads[chatId] = asSeller
         ? thread.copyWith(sellerUnread: 0)
         : thread.copyWith(buyerUnread: 0);
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> changeMessage(
+    String chatId,
+    String messageId, {
+    String? text,
+    bool deleted = false,
+  }) async {
+    final messages = _messages[chatId];
+    final index = messages?.indexWhere((m) => m.id == messageId) ?? -1;
+    if (messages == null || index < 0) {
+      throw const ChatException('That message is no longer here.');
+    }
+    final message = messages[index];
+    if (!message.canBeChangedBy(_uid)) {
+      throw const ChatException(
+        'Messages can only be changed for 3 hours after sending.',
+      );
+    }
+    final newText = deleted ? '' : text ?? '';
+    messages[index] = message.copyWith(
+      text: newText,
+      deleted: deleted,
+      editedAt: deleted ? null : DateTime.now().millisecondsSinceEpoch,
+    );
+    final thread = _threads[chatId];
+    if (thread != null && index == messages.length - 1) {
+      _threads[chatId] = thread.copyWith(lastMessage: newText);
+    }
+    _changes.add(null);
+  }
+
+  /// Makes a message look older, to test the edit time limit.
+  void ageMessage(String chatId, String messageId, Duration by) {
+    final messages = _messages[chatId]!;
+    final index = messages.indexWhere((m) => m.id == messageId);
+    final m = messages[index];
+    messages[index] = ChatMessage(
+      id: m.id,
+      senderUid: m.senderUid,
+      text: m.text,
+      sentAt: m.sentAt - by.inMilliseconds,
+      item: m.item,
+      editedAt: m.editedAt,
+      deleted: m.deleted,
+    );
     _changes.add(null);
   }
 }
@@ -691,5 +815,52 @@ class ChatService {
       isNew: isNew,
       item: item,
     );
+  }
+
+  /// Replaces the text of the signed-in user's own [message] in [chatId].
+  /// Allowed for [ChatMessage.changeWindow] after sending.
+  Future<void> editMessage(
+    String chatId,
+    ChatMessage message,
+    String text, {
+    required bool asSeller,
+  }) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      throw const ChatException('A message cannot be empty.');
+    }
+    if (trimmed.length > maxChatMessageLength) {
+      throw const ChatException(
+        'Messages can be up to $maxChatMessageLength characters.',
+      );
+    }
+    if (trimmed == message.text) return;
+    final backend = _changerFor(message, asSeller: asSeller);
+    await backend.changeMessage(chatId, message.id, text: trimmed);
+  }
+
+  /// Deletes the signed-in user's own [message] in [chatId]: both sides then
+  /// see "Message deleted". Allowed for [ChatMessage.changeWindow] after
+  /// sending.
+  Future<void> deleteMessage(
+    String chatId,
+    ChatMessage message, {
+    required bool asSeller,
+  }) async {
+    final backend = _changerFor(message, asSeller: asSeller);
+    await backend.changeMessage(chatId, message.id, deleted: true);
+  }
+
+  ChatBackend _changerFor(ChatMessage message, {required bool asSeller}) {
+    final backend = backendFor(asSeller: asSeller);
+    if (message.senderUid != backend.currentUid) {
+      throw const ChatException('You can only change your own messages.');
+    }
+    if (!message.canBeChangedBy(backend.currentUid)) {
+      throw const ChatException(
+        'Messages can only be changed for 3 hours after sending.',
+      );
+    }
+    return backend;
   }
 }

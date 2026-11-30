@@ -172,6 +172,46 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     }
   }
 
+  /// The shop must exist before a picture or pin can be added: saves the
+  /// details (name and location are checked) when it is new.
+  Future<bool> _ensureShopSaved() async {
+    if (widget.store.shopForOwner(widget.ownerEmail) != null) return true;
+    final saved = await _saveShopDetails();
+    if (!saved && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText('Fill in the shop name and location first.'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+    return saved;
+  }
+
+  /// What is still missing: the shop picture and the map pin are required
+  /// (the name and location are checked by the form).
+  List<String> get _missingRequired {
+    final shop = widget.store.shopForOwner(widget.ownerEmail);
+    return [
+      if (widget.store.canUploadPhotos && !(shop?.hasBanner ?? false))
+        tr('Shop picture'),
+      if (!(shop?.hasLocation ?? false)) tr('Shop location'),
+    ];
+  }
+
+  /// False (and tells the seller what to add) when the shop is incomplete.
+  bool _checkRequired() {
+    final missing = _missingRequired;
+    if (missing.isEmpty) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${tr('Please add:')} ${missing.join(', ')}'),
+        backgroundColor: AppColors.danger,
+      ),
+    );
+    return false;
+  }
+
   void _showError(Object error, {String action = 'save changes'}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -258,7 +298,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     );
     if (!mounted || save != true) return;
     if (!await _saveShopDetails()) return;
-    if (!mounted) return;
+    if (!mounted || !_checkRequired()) return;
     widget.onDone();
   }
 
@@ -266,7 +306,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     if (widget.store.shopForOwner(widget.ownerEmail) == null) {
       if (!await _saveShopDetails()) return;
     }
-    if (!mounted) return;
+    if (!mounted || !_checkRequired()) return;
     final item = await Navigator.of(context).push<AddItemResult>(
       MaterialPageRoute(
         builder: (_) => AddItemPage(
@@ -626,12 +666,14 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
                   ownerEmail: widget.ownerEmail,
                   pickPhotos: widget.pickPhotos,
                   describeError: _describeError,
+                  ensureShop: _ensureShopSaved,
                 ),
                 const SizedBox(height: 16),
                 _ShopLocationEditor(
                   store: widget.store,
                   ownerEmail: widget.ownerEmail,
                   describeError: _describeError,
+                  ensureShop: _ensureShopSaved,
                   locate: widget.locate,
                 ),
                 const SizedBox(height: 16),
@@ -644,6 +686,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
                         textCapitalization: TextCapitalization.words,
                         decoration: InputDecoration(
                           labelText: tr('Shop name'),
+                          helperText: tr('Required'),
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) =>
@@ -655,6 +698,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
                         textCapitalization: TextCapitalization.words,
                         decoration: InputDecoration(
                           labelText: tr('Location'),
+                          helperText: tr('Required'),
                           hintText: tr('City, province'),
                           border: OutlineInputBorder(),
                         ),
@@ -1450,6 +1494,7 @@ class _ShopPictureEditor extends StatefulWidget {
     required this.store,
     required this.ownerEmail,
     required this.describeError,
+    required this.ensureShop,
     this.pickPhotos,
   });
 
@@ -1457,6 +1502,10 @@ class _ShopPictureEditor extends StatefulWidget {
   final String ownerEmail;
   final ItemPhotoPicker? pickPhotos;
   final String Function(Object error) describeError;
+
+  /// Saves the shop details first when the shop is new. False when the
+  /// details are not filled in yet.
+  final Future<bool> Function() ensureShop;
 
   @override
   State<_ShopPictureEditor> createState() => _ShopPictureEditorState();
@@ -1468,6 +1517,7 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
   static const _placeholderColor = Color(0xFFE6E4E0);
 
   Future<void> _change() async {
+    if (!await widget.ensureShop() || !mounted) return;
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (context) => SafeArea(
@@ -1574,12 +1624,8 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
       builder: (context, _) {
         final shop = widget.store.shopForOwner(widget.ownerEmail);
         final Widget actions;
-        if (shop == null) {
-          actions = const AppText(
-            'Save your shop details first, then add a picture.',
-            style: TextStyle(color: AppColors.muted, fontSize: 12),
-          );
-        } else if (!widget.store.canUploadPhotos) {
+        final hasPicture = shop?.hasBanner ?? false;
+        if (!widget.store.canUploadPhotos) {
           actions = const AppText(
             'Picture uploads need the online shop.',
             style: TextStyle(color: AppColors.muted, fontSize: 12),
@@ -1598,19 +1644,9 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.add_photo_alternate_outlined),
-                  label: Text(
-                    shop.hasBanner ? 'Change picture' : 'Add picture',
-                  ),
+                  label: AppText(hasPicture ? 'Change picture' : 'Add picture'),
                 ),
               ),
-              if (shop.hasBanner) ...[
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  key: const ValueKey('shop-picture-remove'),
-                  onPressed: _busy ? null : () => _save(null),
-                  child: const AppText('Remove'),
-                ),
-              ],
             ],
           );
         }
@@ -1625,13 +1661,11 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const AppText(
-                'Shop picture',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
-              ),
+              const _RequiredTitle('Shop picture', fontSize: 15),
               const SizedBox(height: 4),
               const AppText(
-                'Shown on the shop list and at the top of your shop page.',
+                'Required. Shown on the shop list and at the top of your shop '
+                'page.',
                 style: TextStyle(color: AppColors.muted, fontSize: 12),
               ),
               const SizedBox(height: 10),
@@ -1657,6 +1691,7 @@ class _ShopLocationEditor extends StatefulWidget {
     required this.store,
     required this.ownerEmail,
     required this.describeError,
+    required this.ensureShop,
     this.locate,
   });
 
@@ -1665,6 +1700,10 @@ class _ShopLocationEditor extends StatefulWidget {
   final String Function(Object error) describeError;
   final Future<LatLng> Function()? locate;
 
+  /// Saves the shop details first when the shop is new. False when the
+  /// details are not filled in yet.
+  final Future<bool> Function() ensureShop;
+
   @override
   State<_ShopLocationEditor> createState() => _ShopLocationEditorState();
 }
@@ -1672,7 +1711,10 @@ class _ShopLocationEditor extends StatefulWidget {
 class _ShopLocationEditorState extends State<_ShopLocationEditor> {
   bool _busy = false;
 
-  Future<void> _pick(Shop shop) async {
+  Future<void> _pick() async {
+    if (!await widget.ensureShop() || !mounted) return;
+    final shop = widget.store.shopForOwner(widget.ownerEmail);
+    if (shop == null) return;
     final picked = await Navigator.of(context).push<LatLng>(
       MaterialPageRoute(
         builder: (_) => ShopLocationPicker(
@@ -1738,24 +1780,16 @@ class _ShopLocationEditorState extends State<_ShopLocationEditor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppText(
-                'Shop location',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-              ),
+              const _RequiredTitle('Shop location', fontSize: 16),
               const SizedBox(height: 4),
               const AppText(
-                'Pin your shop on the map so buyers can see exactly where it '
-                'is.',
+                'Required. Pin your shop on the map so buyers can see exactly '
+                'where it is.',
                 style: TextStyle(color: AppColors.muted, fontSize: 13),
               ),
               const SizedBox(height: 10),
-              if (shop == null)
-                const AppText(
-                  'Save your shop details first, then set its location.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 13),
-                )
-              else ...[
-                if (shop.hasLocation) ...[
+              ...[
+                if (shop != null && shop.hasLocation) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: SizedBox(
@@ -1774,7 +1808,7 @@ class _ShopLocationEditorState extends State<_ShopLocationEditor> {
                     Expanded(
                       child: FilledButton.tonalIcon(
                         key: const ValueKey('set-shop-location'),
-                        onPressed: _busy ? null : () => _pick(shop),
+                        onPressed: _busy ? null : _pick,
                         icon: _busy
                             ? const SizedBox(
                                 width: 16,
@@ -1785,20 +1819,12 @@ class _ShopLocationEditorState extends State<_ShopLocationEditor> {
                               )
                             : const Icon(Icons.location_on_outlined, size: 18),
                         label: AppText(
-                          shop.hasLocation
+                          shop?.hasLocation ?? false
                               ? 'Change location'
                               : 'Set shop location',
                         ),
                       ),
                     ),
-                    if (shop.hasLocation) ...[
-                      const SizedBox(width: 8),
-                      TextButton(
-                        key: const ValueKey('remove-shop-location'),
-                        onPressed: _busy ? null : () => _save(null),
-                        child: const AppText('Remove'),
-                      ),
-                    ],
                   ],
                 ),
               ],
@@ -1806,6 +1832,30 @@ class _ShopLocationEditorState extends State<_ShopLocationEditor> {
           ),
         );
       },
+    );
+  }
+}
+
+/// A section title marked as required with a red star.
+class _RequiredTitle extends StatelessWidget {
+  const _RequiredTitle(this.text, {required this.fontSize});
+
+  final String text;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        text: tr(text),
+        children: const [
+          TextSpan(
+            text: ' *',
+            style: TextStyle(color: AppColors.danger),
+          ),
+        ],
+      ),
+      style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w900),
     );
   }
 }

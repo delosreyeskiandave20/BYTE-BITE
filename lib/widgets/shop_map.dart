@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -131,8 +133,19 @@ class ShopMapView extends StatelessWidget {
       zoomControlsEnabled: interactive,
       zoomGesturesEnabled: interactive,
       scrollGesturesEnabled: interactive,
-      rotateGesturesEnabled: interactive,
-      tiltGesturesEnabled: interactive,
+      // One finger moves the map, two fingers pinch to zoom. No rotating
+      // or tilting, so a pinch never turns the map by accident.
+      rotateGesturesEnabled: false,
+      tiltGesturesEnabled: false,
+      // On the web Google asks for two fingers to move the map; "greedy"
+      // lets one finger move it.
+      webGestureHandling: interactive
+          ? gm.WebGestureHandling.greedy
+          : gm.WebGestureHandling.none,
+      // The map gets every touch, even inside a scrolling page.
+      gestureRecognizers: interactive
+          ? {Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new)}
+          : const {},
       liteModeEnabled: !interactive,
       buildingsEnabled: true,
       onTap: onTap == null
@@ -152,7 +165,15 @@ class ShopMapView extends StatelessWidget {
         minZoom: 4,
         maxZoom: ShopMaps.maxZoom,
         interactionOptions: InteractionOptions(
-          flags: interactive ? InteractiveFlag.all : InteractiveFlag.none,
+          // One finger moves the map, two fingers pinch to zoom (no
+          // rotating, so a pinch never turns the map).
+          flags: interactive
+              ? InteractiveFlag.drag |
+                    InteractiveFlag.flingAnimation |
+                    InteractiveFlag.pinchZoom |
+                    InteractiveFlag.doubleTapZoom |
+                    InteractiveFlag.scrollWheelZoom
+              : InteractiveFlag.none,
         ),
         onTap: onTap == null ? null : (_, point) => onTap!(point),
       ),

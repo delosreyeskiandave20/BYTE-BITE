@@ -26,6 +26,12 @@ Future<ShopStore> _storeWithShop({
     location: 'Cebu City, Cebu',
     description: 'Parts for every ride.',
   );
+  // The map pin is required before the shop is done.
+  await store.setShopLocation(
+    ownerEmail: email,
+    latitude: 10.3157,
+    longitude: 123.8854,
+  );
   addTearDown(store.dispose);
   return store;
 }

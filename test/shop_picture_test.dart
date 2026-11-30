@@ -92,7 +92,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Shop picture'), findsOneWidget);
+    expect(find.text('Shop picture *', findRichText: true), findsOneWidget);
     await tester.ensureVisible(
       find.byKey(const ValueKey('shop-picture-change')),
     );
@@ -105,15 +105,8 @@ void main() {
     expect(find.text('Shop picture saved.'), findsOneWidget);
     expect(store.shopForOwner(_owner)!.hasBanner, isTrue);
     expect(find.text('Change picture'), findsOneWidget);
-
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('shop-picture-remove')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('shop-picture-remove')));
-    await tester.pumpAndSettle();
-    expect(store.shopForOwner(_owner)!.hasBanner, isFalse);
-    expect(find.text('Add picture'), findsOneWidget);
+    // The picture is required: it can be changed but not removed.
+    expect(find.byKey(const ValueKey('shop-picture-remove')), findsNothing);
   });
 
   testWidgets('the Shop tab card shows the shop picture', (tester) async {
@@ -141,7 +134,7 @@ void main() {
     );
   });
 
-  testWidgets('a new shop must be saved before adding a picture', (
+  testWidgets('a new shop needs its name and location before a picture', (
     tester,
   ) async {
     final store = await _storeWithShop(saveShop: false);
@@ -153,15 +146,57 @@ void main() {
           store: store,
           ownerEmail: _owner,
           onDone: () {},
+          pickPhotos: (source, limit) async => [_photo],
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('shop-picture-change')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('shop-picture-change')));
+    await tester.pumpAndSettle();
     expect(
-      find.text('Save your shop details first, then add a picture.'),
+      find.text('Fill in the shop name and location first.'),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('shop-picture-change')), findsNothing);
+    expect(store.shopForOwner(_owner), isNull);
+  });
+
+  testWidgets('Done is blocked until the picture and pin are added', (
+    tester,
+  ) async {
+    final store = await _storeWithShop();
+    addTearDown(store.dispose);
+    var done = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ShopOwnerDashboardPage(
+          store: store,
+          ownerEmail: _owner,
+          onDone: () => done = true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Done'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save and view shop'));
+    await tester.pumpAndSettle();
+
+    expect(done, isFalse);
+    expect(
+      find.text('Please add: Shop picture, Shop location'),
+      findsOneWidget,
+    );
   });
 }

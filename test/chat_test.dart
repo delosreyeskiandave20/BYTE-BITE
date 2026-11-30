@@ -572,6 +572,99 @@ void main() {
     );
   });
 
+  testWidgets('the seller edits and deletes their own message', (tester) async {
+    _tallScreen(tester);
+    final backend = InMemoryChatBackend();
+    final chat = ChatService(backend);
+    final thread = await chat.startChat(
+      shopId: 'seller-uid',
+      shopName: 'TEST_SHOP',
+      buyerName: 'Kian',
+    );
+    await chat.send(thread, 'Do you have tires?', asSeller: false, isNew: true);
+    final buyerUid = backend.currentUid!;
+    backend.currentUid = 'seller-uid';
+    await chat.send(thread, 'Yes, 20 in stok', asSeller: true, isNew: false);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatPage(service: chat, thread: thread, asSeller: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The buyer's message cannot be changed by the seller.
+    await tester.longPress(find.text('Do you have tires?'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-message-edit')), findsNothing);
+
+    // Edit their own message.
+    await tester.longPress(find.text('Yes, 20 in stok'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('until'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('chat-message-edit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('chat-edit-input')),
+      'Yes, 20 in stock',
+    );
+    await tester.tap(find.byKey(const ValueKey('chat-edit-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Yes, 20 in stock'), findsOneWidget);
+    expect(find.textContaining('Edited'), findsOneWidget);
+    expect(
+      (await backend.thread(thread.id).first)!.lastMessage,
+      'Yes, 20 in stock',
+    );
+
+    // Delete it: both sides see "Message deleted".
+    await tester.longPress(find.text('Yes, 20 in stock'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('chat-message-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('chat-message-delete-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Yes, 20 in stock'), findsNothing);
+    expect(find.byKey(const ValueKey('chat-message-deleted')), findsOneWidget);
+
+    // A deleted message cannot be changed again.
+    await tester.longPress(find.byKey(const ValueKey('chat-message-deleted')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-message-edit')), findsNothing);
+    backend.currentUid = buyerUid;
+  });
+
+  test('messages can only be changed for 3 hours', () async {
+    final backend = InMemoryChatBackend();
+    final chat = ChatService(backend);
+    final thread = await chat.startChat(
+      shopId: 'seller-uid',
+      shopName: 'TEST_SHOP',
+      buyerName: 'Kian',
+    );
+    backend.currentUid = 'seller-uid';
+    await chat.send(thread, 'Old reply', asSeller: true, isNew: true);
+    final sent = (await backend.messages(thread.id).first).single;
+    expect(sent.canBeChangedBy('seller-uid'), isTrue);
+    expect(sent.canBeChangedBy('someone-else'), isFalse);
+
+    backend.ageMessage(
+      thread.id,
+      sent.id,
+      const Duration(hours: 3, minutes: 1),
+    );
+    final old = (await backend.messages(thread.id).first).single;
+    expect(old.canBeChangedBy('seller-uid'), isFalse);
+    expect(
+      () => chat.editMessage(thread.id, old, 'New text', asSeller: true),
+      throwsA(isA<ChatException>()),
+    );
+    expect(
+      () => chat.deleteMessage(thread.id, old, asSeller: true),
+      throwsA(isA<ChatException>()),
+    );
+  });
+
   test('long messages are refused', () async {
     final chat = ChatService(InMemoryChatBackend());
     final thread = await chat.startChat(
