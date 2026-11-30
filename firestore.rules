@@ -206,6 +206,38 @@ service cloud.firestore {
           && request.resource.data.id == productId;
         allow delete: if isShopOwner(ownerId);
       }
+
+      // ---- Shop ratings ----
+      // One review per buyer (the document ID is their UID), and only from a
+      // buyer who has messaged this shop in the app: their chat with it must
+      // exist. Owners cannot rate their own shop or remove reviews.
+      match /reviews/{reviewerUid} {
+        allow read: if isShopOwner(ownerId) || parentShopVerified(ownerId);
+        allow create, update: if signedIn()
+          && request.auth.uid == reviewerUid
+          && reviewerUid != ownerId
+          && parentShopVerified(ownerId)
+          && exists(/databases/$(database)/documents/chats/$(ownerId + '_' + reviewerUid))
+          && validReview()
+          // At most one change per minute, by the server's clock.
+          && (resource == null
+            || request.time > resource.data.updatedAt + duration.value(60, 's'));
+        allow delete: if signedIn() && request.auth.uid == reviewerUid;
+      }
+    }
+
+    function validReview() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['rating', 'text', 'name', 'updatedAt'])
+        && data.keys().hasAll(['rating', 'name', 'updatedAt'])
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && (!('text' in data) || (data.text is string && data.text.size() <= 500))
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.updatedAt == request.time;
     }
 
     // ---- Buyer <-> seller chat ----

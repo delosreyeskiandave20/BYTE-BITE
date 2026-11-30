@@ -6,6 +6,7 @@ import '../data/number_input.dart';
 import '../data/price_format.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/offline_widgets.dart';
 import '../widgets/load_error_banner.dart';
 import '../data/facebook_link.dart';
 import '../data/item_parts.dart';
@@ -15,6 +16,7 @@ import '../widgets/motorcycle_checklist.dart';
 import '../widgets/skeleton.dart';
 import 'add_item_page.dart';
 import 'chat_pages.dart';
+import '../l10n/app_text.dart';
 
 /// Form validator for fields that must not be blank.
 String? _requiredField(String? value, String label) {
@@ -207,19 +209,19 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text(
+        title: const AppText('Discard changes?'),
+        content: const AppText(
           'Your shop details have unsaved changes. Leave without saving?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
+            child: const AppText('Keep editing'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            child: const Text('Discard'),
+            child: const AppText('Discard'),
           ),
         ],
       ),
@@ -232,18 +234,18 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     final save = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Save shop changes?'),
-        content: const Text(
+        title: const AppText('Save shop changes?'),
+        content: const AppText(
           'Save your shop details and return to the shop, or go back to keep editing.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Back to editing'),
+            child: const AppText('Back to editing'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Save and view shop'),
+            child: const AppText('Save and view shop'),
           ),
         ],
       ),
@@ -312,18 +314,18 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
       context: context,
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.check_circle, color: AppColors.success),
-        title: const Text('Item posted!'),
+        title: const AppText('Item posted!'),
         content: Text('"${item.name}" is now listed in your shop.'),
         actions: [
           TextButton(
             key: const ValueKey('posted-add-another'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Add another item'),
+            child: const AppText('Add another item'),
           ),
           FilledButton(
             key: const ValueKey('posted-view-items'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('View my items'),
+            child: const AppText('View my items'),
           ),
         ],
       ),
@@ -387,19 +389,19 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete product?'),
+        title: const AppText('Delete product?'),
         content: Text(
           'Remove “${product.name}” from your shop? This cannot be undone.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            child: const Text('Delete'),
+            child: const AppText('Delete'),
           ),
         ],
       ),
@@ -419,19 +421,19 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete shop?'),
-        content: const Text(
+        title: const AppText('Delete shop?'),
+        content: const AppText(
           'Delete your shop profile and all of its products? This cannot be undone.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            child: const Text('Delete shop'),
+            child: const AppText('Delete shop'),
           ),
         ],
       ),
@@ -487,18 +489,18 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
+        title: const AppText('Sign out?'),
+        content: const AppText(
           'You will need to sign in again to manage your shop.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign out'),
+            child: const AppText('Sign out'),
           ),
         ],
       ),
@@ -514,266 +516,282 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
       backgroundColor: AppColors.paper,
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back to owner sign in',
+          tooltip: tr('Back to owner sign in'),
           onPressed: _saving ? null : _handleBack,
           icon: const Icon(Icons.arrow_back),
         ),
-        title: const Text('Manage your shop'),
+        title: const AppText('Manage your shop'),
         backgroundColor: AppColors.paper,
         actions: [
           IconButton(
-            tooltip: 'Sign out',
+            tooltip: tr('Sign out'),
             onPressed: _saving ? null : _signOut,
             icon: const Icon(Icons.logout_rounded),
           ),
         ],
       ),
-      body: AnimatedBuilder(
-        animation: widget.store,
-        builder: (context, _) {
-          if (_loadingShop) {
-            return const SkeletonDashboard(key: ValueKey('dashboard-loading'));
-          }
-          final shop = widget.store.shopForOwner(widget.ownerEmail);
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-            children: [
-              if (widget.store.isOwnerAuthAvailable &&
-                  !widget.store.isEmailVerified) ...[
-                _VerificationBanner(
-                  email: widget.ownerEmail,
-                  sending: _sendingVerification,
-                  checking: _checkingVerification,
-                  onSend: _sendVerificationEmail,
-                  onCheck: _checkVerification,
-                ),
-                const SizedBox(height: 14),
-              ],
-              if (widget.store.syncError case final error?) ...[
-                LoadErrorBanner(
-                  message:
-                      'A change was not saved online: ${_describeError(error)}',
-                  onRetry: widget.store.clearSyncError,
-                  actionLabel: 'Dismiss',
-                ),
-                const SizedBox(height: 14),
-              ],
-              if (_loadError != null) ...[
-                LoadErrorBanner(
-                  message: 'Could not load your shop: $_loadError',
-                  onRetry: _loadExistingShop,
-                ),
-                const SizedBox(height: 14),
-              ],
-              // Buyers' messages to this shop, with the live unread count.
-              ListenableBuilder(
-                listenable: widget.store,
-                builder: (context, _) {
-                  final shop = widget.store.shopForOwner(widget.ownerEmail);
-                  if (shop == null) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('open-customer-messages'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ChatInboxPage(
-                            shopId: shop.id,
-                            openItem: chatItemOpenerFor(widget.store),
+      body: OnlineOnly(
+        title: tr('Your shop needs internet'),
+        message: tr(
+          'Managing your shop, items and stock needs an internet connection. Connect to Wi-Fi or mobile data and try again.',
+        ),
+        child: AnimatedBuilder(
+          animation: widget.store,
+          builder: (context, _) {
+            if (_loadingShop) {
+              return const SkeletonDashboard(
+                key: ValueKey('dashboard-loading'),
+              );
+            }
+            final shop = widget.store.shopForOwner(widget.ownerEmail);
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+              children: [
+                if (widget.store.isOwnerAuthAvailable &&
+                    !widget.store.isEmailVerified) ...[
+                  _VerificationBanner(
+                    email: widget.ownerEmail,
+                    sending: _sendingVerification,
+                    checking: _checkingVerification,
+                    onSend: _sendVerificationEmail,
+                    onCheck: _checkVerification,
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                if (widget.store.syncError case final error?) ...[
+                  LoadErrorBanner(
+                    message:
+                        'A change was not saved online: ${_describeError(error)}',
+                    onRetry: widget.store.clearSyncError,
+                    actionLabel: tr('Dismiss'),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                if (_loadError != null) ...[
+                  LoadErrorBanner(
+                    message: 'Could not load your shop: $_loadError',
+                    onRetry: _loadExistingShop,
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                // Buyers' messages to this shop, with the live unread count.
+                ListenableBuilder(
+                  listenable: widget.store,
+                  builder: (context, _) {
+                    final shop = widget.store.shopForOwner(widget.ownerEmail);
+                    if (shop == null) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('open-customer-messages'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ChatInboxPage(
+                              shopId: shop.id,
+                              openItem: chatItemOpenerFor(widget.store),
+                            ),
                           ),
                         ),
+                        icon: ChatUnreadIcon(shopId: shop.id),
+                        label: const AppText('Customer messages'),
                       ),
-                      icon: ChatUnreadIcon(shopId: shop.id),
-                      label: const Text('Customer messages'),
-                    ),
-                  );
-                },
-              ),
-              const Text(
-                'Shop profile',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Add your shop name, location, and details. Products you list will appear in the Shop tab.',
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 13,
-                  height: 1.45,
+                    );
+                  },
                 ),
-              ),
-              const SizedBox(height: 16),
-              _ShopPictureEditor(
-                store: widget.store,
-                ownerEmail: widget.ownerEmail,
-                pickPhotos: widget.pickPhotos,
-                describeError: _describeError,
-              ),
-              const SizedBox(height: 16),
-              Form(
-                key: _formKey,
-                child: Column(
-                  children: [
-                    TextFormField(
-                      controller: _nameController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Shop name',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) => _requiredField(value, 'Shop name'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _locationController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Location',
-                        hintText: 'City, province',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) => _requiredField(value, 'Location'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _descriptionController,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Shop information',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const ValueKey('shop-contact'),
-                      controller: _contactController,
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Shop Facebook page (optional)',
-                        hintText: 'e.g. facebook.com/yourshop',
-                        helperText:
-                            'Buyers tap "Message on Facebook" to chat with '
-                            'your shop in Messenger.',
-                        helperMaxLines: 2,
-                        prefixIcon: Icon(
-                          Icons.facebook,
-                          color: Color(0xFF1877F2),
-                        ),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) => validateFacebookLink(value ?? ''),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const ValueKey('shop-marketplace'),
-                      controller: _marketplaceController,
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Shopee or Lazada store link (optional)',
-                        hintText: 'e.g. shopee.ph/yourshop',
-                        helperText:
-                            'Sell on Shopee or Lazada? Buyers will be sent '
-                            'there to buy your items.',
-                        helperMaxLines: 2,
-                        prefixIcon: Icon(Icons.storefront_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: validateMarketplaceLink,
-                    ),
-                    if (shop != null && shop.marketplaceUrl.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      _MarketplaceStatus(approved: shop.marketplaceApproved),
-                    ],
-                  ],
+                const AppText(
+                  'Shop profile',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                 ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                key: _productsKey,
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Products',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
+                const SizedBox(height: 6),
+                const AppText(
+                  'Add your shop name, location, and details. Products you list will appear in the Shop tab.',
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 13,
+                    height: 1.45,
                   ),
-                  FilledButton.tonalIcon(
-                    onPressed: _saving ? null : _addProduct,
-                    icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Add Item'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (shop == null)
-                const Text(
-                  'Create your shop listing before adding products.',
-                  style: TextStyle(color: AppColors.muted),
-                )
-              else if (shop.products.isEmpty)
-                const Text(
-                  'No products listed yet.',
-                  style: TextStyle(color: AppColors.muted),
-                )
-              else
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
+                ),
+                const SizedBox(height: 16),
+                _ShopPictureEditor(
+                  store: widget.store,
+                  ownerEmail: widget.ownerEmail,
+                  pickPhotos: widget.pickPhotos,
+                  describeError: _describeError,
+                ),
+                const SizedBox(height: 16),
+                Form(
+                  key: _formKey,
                   child: Column(
                     children: [
-                      for (var index = 0; index < shop.products.length; index++)
-                        _OwnerProductTile(
-                          key: ValueKey(
-                            'owner-product-$index-${shop.products[index].id}',
-                          ),
-                          product: shop.products[index],
-                          onEdit: () => _editProduct(shop.products[index]),
-                          onDelete: () => _deleteProduct(shop.products[index]),
+                      TextFormField(
+                        controller: _nameController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: InputDecoration(
+                          labelText: tr('Shop name'),
+                          border: OutlineInputBorder(),
                         ),
+                        validator: (value) =>
+                            _requiredField(value, 'Shop name'),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _locationController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: InputDecoration(
+                          labelText: tr('Location'),
+                          hintText: tr('City, province'),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) => _requiredField(value, 'Location'),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _descriptionController,
+                        maxLines: 3,
+                        decoration: InputDecoration(
+                          labelText: tr('Shop information'),
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const ValueKey('shop-contact'),
+                        controller: _contactController,
+                        keyboardType: TextInputType.url,
+                        autocorrect: false,
+                        decoration: InputDecoration(
+                          labelText: tr('Shop Facebook page (optional)'),
+                          hintText: 'e.g. facebook.com/yourshop',
+                          helperText:
+                              'Buyers tap "Message on Facebook" to chat with '
+                              'your shop in Messenger.',
+                          helperMaxLines: 2,
+                          prefixIcon: Icon(
+                            Icons.facebook,
+                            color: Color(0xFF1877F2),
+                          ),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) => validateFacebookLink(value ?? ''),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const ValueKey('shop-marketplace'),
+                        controller: _marketplaceController,
+                        keyboardType: TextInputType.url,
+                        autocorrect: false,
+                        decoration: InputDecoration(
+                          labelText: tr(
+                            'Shopee or Lazada store link (optional)',
+                          ),
+                          hintText: 'e.g. shopee.ph/yourshop',
+                          helperText:
+                              'Sell on Shopee or Lazada? Buyers will be sent '
+                              'there to buy your items.',
+                          helperMaxLines: 2,
+                          prefixIcon: Icon(Icons.storefront_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: validateMarketplaceLink,
+                      ),
+                      if (shop != null && shop.marketplaceUrl.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        _MarketplaceStatus(approved: shop.marketplaceApproved),
+                      ],
                     ],
                   ),
                 ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _saving ? null : _confirmDone,
-                  child: _saving
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Done'),
+                const SizedBox(height: 24),
+                Row(
+                  key: _productsKey,
+                  children: [
+                    const Expanded(
+                      child: AppText(
+                        'Products',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: _saving ? null : _addProduct,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const AppText('Add Item'),
+                    ),
+                  ],
                 ),
-              ),
-              if (shop != null) ...[
                 const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton.icon(
-                    onPressed: _saving ? null : _deleteShop,
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Delete shop'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.danger,
-                      minimumSize: const Size.fromHeight(46),
+                if (shop == null)
+                  const AppText(
+                    'Create your shop listing before adding products.',
+                    style: TextStyle(color: AppColors.muted),
+                  )
+                else if (shop.products.isEmpty)
+                  const AppText(
+                    'No products listed yet.',
+                    style: TextStyle(color: AppColors.muted),
+                  )
+                else
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      children: [
+                        for (
+                          var index = 0;
+                          index < shop.products.length;
+                          index++
+                        )
+                          _OwnerProductTile(
+                            key: ValueKey(
+                              'owner-product-$index-${shop.products[index].id}',
+                            ),
+                            product: shop.products[index],
+                            onEdit: () => _editProduct(shop.products[index]),
+                            onDelete: () =>
+                                _deleteProduct(shop.products[index]),
+                          ),
+                      ],
                     ),
                   ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _confirmDone,
+                    child: _saving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const AppText('Done'),
+                  ),
                 ),
+                if (shop != null) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: TextButton.icon(
+                      onPressed: _saving ? null : _deleteShop,
+                      icon: const Icon(Icons.delete_outline),
+                      label: const AppText('Delete shop'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.danger,
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -826,7 +844,7 @@ class _VerificationBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const AppText(
                       'Verify your email',
                       style: TextStyle(
                         color: AppColors.ink,
@@ -856,13 +874,13 @@ class _VerificationBanner extends StatelessWidget {
                 onPressed: sending ? null : onSend,
                 child: sending
                     ? _verificationSpinner
-                    : const Text('Resend email'),
+                    : const AppText('Resend email'),
               ),
               TextButton(
                 onPressed: checking ? null : onCheck,
                 child: checking
                     ? _verificationSpinner
-                    : const Text('I have verified'),
+                    : const AppText('I have verified'),
               ),
             ],
           ),
@@ -917,7 +935,7 @@ class _OwnerProductTile extends StatelessWidget {
       ),
       onTap: onEdit,
       trailing: PopupMenuButton<_ProductAction>(
-        tooltip: 'Product options',
+        tooltip: tr('Product options'),
         onSelected: (action) {
           switch (action) {
             case _ProductAction.edit:
@@ -931,7 +949,7 @@ class _OwnerProductTile extends StatelessWidget {
             value: _ProductAction.edit,
             child: ListTile(
               leading: Icon(Icons.edit_outlined),
-              title: Text('Edit product'),
+              title: AppText('Edit product'),
               contentPadding: EdgeInsets.zero,
             ),
           ),
@@ -939,7 +957,7 @@ class _OwnerProductTile extends StatelessWidget {
             value: _ProductAction.delete,
             child: ListTile(
               leading: Icon(Icons.delete_outline),
-              title: Text('Delete product'),
+              title: AppText('Delete product'),
               contentPadding: EdgeInsets.zero,
             ),
           ),
@@ -1035,12 +1053,12 @@ class _EditProductSheetState extends State<_EditProductSheet> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
+              title: const AppText('Take a photo'),
               onTap: () => Navigator.of(context).pop(ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
+              title: const AppText('Choose from gallery'),
               onTap: () => Navigator.of(context).pop(ImageSource.gallery),
             ),
           ],
@@ -1126,7 +1144,7 @@ class _EditProductSheetState extends State<_EditProductSheet> {
               const SizedBox(width: 8),
               TextButton(
                 onPressed: () => setState(() => _newPhoto = null),
-                child: const Text('Undo'),
+                child: const AppText('Undo'),
               ),
             ],
           ],
@@ -1134,7 +1152,7 @@ class _EditProductSheetState extends State<_EditProductSheet> {
         if (newPhoto != null)
           const Padding(
             padding: EdgeInsets.only(top: 4),
-            child: Text(
+            child: AppText(
               'The new photo uploads when you save.',
               style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
@@ -1142,7 +1160,7 @@ class _EditProductSheetState extends State<_EditProductSheet> {
         else if (!widget.canUploadPhotos)
           const Padding(
             padding: EdgeInsets.only(top: 4),
-            child: Text(
+            child: AppText(
               'Photo uploads are not set up yet. Paste a photo link below '
               'instead.',
               style: TextStyle(color: AppColors.muted, fontSize: 12),
@@ -1226,7 +1244,7 @@ class _EditProductSheetState extends State<_EditProductSheet> {
     if (!_fit.isValid && _unlisted.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
+          content: AppText(
             'Please check at least 1 motorcycle, or choose Universal.',
           ),
         ),
@@ -1296,8 +1314,8 @@ class _EditProductSheetState extends State<_EditProductSheet> {
               TextFormField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Product name',
+                decoration: InputDecoration(
+                  labelText: tr('Product name'),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) => _requiredField(value, 'Product name'),
@@ -1305,8 +1323,8 @@ class _EditProductSheetState extends State<_EditProductSheet> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _category,
-                decoration: const InputDecoration(
-                  labelText: 'Category',
+                decoration: InputDecoration(
+                  labelText: tr('Category'),
                   border: OutlineInputBorder(),
                 ),
                 items: [
@@ -1320,8 +1338,8 @@ class _EditProductSheetState extends State<_EditProductSheet> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _brandController,
-                decoration: const InputDecoration(
-                  labelText: 'Brand',
+                decoration: InputDecoration(
+                  labelText: tr('Brand'),
                   hintText: 'e.g. NGK, Yamaha, Koso',
                   border: OutlineInputBorder(),
                 ),
@@ -1350,8 +1368,8 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                         decimal: true,
                       ),
                       inputFormatters: NumberInput.price,
-                      decoration: const InputDecoration(
-                        labelText: 'Price (PHP)',
+                      decoration: InputDecoration(
+                        labelText: tr('Price (PHP)'),
                         prefixText: '₱ ',
                         errorMaxLines: 2,
                         border: OutlineInputBorder(),
@@ -1365,8 +1383,8 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                       controller: _quantityController,
                       keyboardType: TextInputType.number,
                       inputFormatters: NumberInput.wholeNumber,
-                      decoration: const InputDecoration(
-                        labelText: 'Quantity',
+                      decoration: InputDecoration(
+                        labelText: tr('Quantity'),
                         errorMaxLines: 2,
                         border: OutlineInputBorder(),
                       ),
@@ -1386,7 +1404,7 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                 style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
               const SizedBox(height: 16),
-              const Text(
+              const AppText(
                 'Which motorcycles does this fit?',
                 style: TextStyle(fontWeight: FontWeight.w900),
               ),
@@ -1409,7 +1427,7 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                       decoration: InputDecoration(
                         labelText:
                             '${motorcycleModel(row.motorcycle)} – $label',
-                        hintText: 'Not available, please type it in',
+                        hintText: tr('Not available, please type it in'),
                         floatingLabelBehavior: FloatingLabelBehavior.always,
                         border: const OutlineInputBorder(),
                       ),
@@ -1420,8 +1438,8 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                 controller: _descriptionController,
                 maxLines: 3,
                 maxLength: 1000,
-                decoration: const InputDecoration(
-                  labelText: 'Description or information',
+                decoration: InputDecoration(
+                  labelText: tr('Description or information'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -1430,8 +1448,8 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                 controller: _imageUrlController,
                 keyboardType: TextInputType.url,
                 autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'Cover photo URL',
+                decoration: InputDecoration(
+                  labelText: tr('Cover photo URL'),
                   hintText: 'https://example.com/photo.jpg',
                   border: OutlineInputBorder(),
                 ),
@@ -1451,7 +1469,7 @@ class _EditProductSheetState extends State<_EditProductSheet> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _submit,
-                child: const Text('Save product details'),
+                child: const AppText('Save product details'),
               ),
             ],
           ),
@@ -1542,13 +1560,13 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
             ListTile(
               key: const ValueKey('shop-picture-camera'),
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
+              title: const AppText('Take a photo'),
               onTap: () => Navigator.of(context).pop(ImageSource.camera),
             ),
             ListTile(
               key: const ValueKey('shop-picture-gallery'),
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
+              title: const AppText('Choose from gallery'),
               onTap: () => Navigator.of(context).pop(ImageSource.gallery),
             ),
           ],
@@ -1640,12 +1658,12 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
         final shop = widget.store.shopForOwner(widget.ownerEmail);
         final Widget actions;
         if (shop == null) {
-          actions = const Text(
+          actions = const AppText(
             'Save your shop details first, then add a picture.',
             style: TextStyle(color: AppColors.muted, fontSize: 12),
           );
         } else if (!widget.store.canUploadPhotos) {
-          actions = const Text(
+          actions = const AppText(
             'Picture uploads need the online shop.',
             style: TextStyle(color: AppColors.muted, fontSize: 12),
           );
@@ -1673,7 +1691,7 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
                 OutlinedButton(
                   key: const ValueKey('shop-picture-remove'),
                   onPressed: _busy ? null : () => _save(null),
-                  child: const Text('Remove'),
+                  child: const AppText('Remove'),
                 ),
               ],
             ],
@@ -1690,12 +1708,12 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              const AppText(
                 'Shop picture',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 4),
-              const Text(
+              const AppText(
                 'Shown on the shop list and at the top of your shop page.',
                 style: TextStyle(color: AppColors.muted, fontSize: 12),
               ),

@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../data/connectivity.dart';
 import '../data/home_catalog.dart';
+import '../data/saved_shop.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/home_app_bar.dart';
 import '../widgets/part_category_grid.dart';
 import '../widgets/vehicle_lookup_card.dart';
+import '../l10n/app_text.dart';
+import 'saved_shop_page.dart';
 
 class MotoScanHomePage extends StatefulWidget {
   const MotoScanHomePage({
@@ -49,6 +53,27 @@ class _MotoScanHomePageState extends State<MotoScanHomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Offline: the last-viewed shop, saved on the phone.
+              ListenableBuilder(
+                listenable: Listenable.merge([connectivity, savedShop]),
+                builder: (context, _) {
+                  final saved = savedShop.saved;
+                  if (connectivity.isOnline || saved == null) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                    child: SavedShopCard(
+                      saved: saved,
+                      onOpen: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SavedShopPage(saved: saved),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
               VehicleLookupCard(onViewMotorcycles: widget.onViewMotorcycles),
               const SizedBox(height: AppSpacing.xxl),
               const _SectionTitle('Browse parts'),
@@ -76,7 +101,7 @@ class _SectionTitle extends StatelessWidget {
     return Semantics(
       header: true,
       child: Text(
-        text,
+        tr(text),
         style: const TextStyle(
           color: AppColors.ink,
           fontSize: AppType.section,

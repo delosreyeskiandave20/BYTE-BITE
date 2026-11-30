@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/price_format.dart';
+import '../data/saved_shop.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/offline_widgets.dart';
+import '../widgets/shop_reviews.dart';
 import '../widgets/skeleton.dart';
 import 'chat_pages.dart';
 import 'shop_item_page.dart';
+import '../l10n/app_text.dart';
 
 /// Viewer-only shop browsing: a list of every shop, and a full-screen page per
 /// shop with that shop's items. Nothing here can add, edit or delete data.
@@ -80,44 +84,46 @@ class ShopListPage extends StatelessWidget {
         backgroundColor: AppColors.paper,
         foregroundColor: AppColors.ink,
         elevation: 0,
-        title: const Text('Shops'),
+        title: const AppText('Shops'),
       ),
-      body: ListenableBuilder(
-        listenable: store,
-        builder: (context, _) {
-          final shops = store.shops;
-          if (store.isLoading && shops.isEmpty) {
-            return const SkeletonList(key: ValueKey('shop-list-loading'));
-          }
-          if (store.lastErrorMessage != null && shops.isEmpty) {
-            return _Message(
-              key: const ValueKey('shop-list-error'),
-              icon: Icons.cloud_off_outlined,
-              text: "Can't load shops",
-              onRetry: store.retry,
-            );
-          }
-          if (shops.isEmpty) {
-            return const _Message(
-              key: ValueKey('shop-list-empty'),
-              icon: Icons.storefront_outlined,
-              text: 'No shops yet',
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            itemCount: shops.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final shop = shops[index];
-              return _ShopListTile(
-                key: ValueKey('shop-list-${shop.id}'),
-                shop: shop,
-                onTap: () => openShopBrowsePage(context, store, shop),
+      body: OnlineOnly(
+        child: ListenableBuilder(
+          listenable: store,
+          builder: (context, _) {
+            final shops = store.shops;
+            if (store.isLoading && shops.isEmpty) {
+              return const SkeletonList(key: ValueKey('shop-list-loading'));
+            }
+            if (store.lastErrorMessage != null && shops.isEmpty) {
+              return _Message(
+                key: const ValueKey('shop-list-error'),
+                icon: Icons.cloud_off_outlined,
+                text: tr("Can't load shops"),
+                onRetry: store.retry,
               );
-            },
-          );
-        },
+            }
+            if (shops.isEmpty) {
+              return _Message(
+                key: ValueKey('shop-list-empty'),
+                icon: Icons.storefront_outlined,
+                text: tr('No shops yet'),
+              );
+            }
+            return ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              itemCount: shops.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final shop = shops[index];
+                return _ShopListTile(
+                  key: ValueKey('shop-list-${shop.id}'),
+                  shop: shop,
+                  onTap: () => openShopBrowsePage(context, store, shop),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -193,6 +199,8 @@ class _ShopListTile extends StatelessWidget {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 4),
+                    RatingBadge(shopId: shop.id),
                   ],
                 ),
               ),
@@ -252,87 +260,108 @@ class _ShopDetailPageState extends State<ShopDetailPage> {
                 openItem: chatItemOpenerFor(widget.store),
               ),
               icon: const Icon(Icons.chat_bubble_outline),
-              label: const Text('Message shop'),
+              label: const AppText('Message shop'),
             ),
-      body: ListenableBuilder(
-        listenable: widget.store,
-        builder: (context, _) {
-          final shop = widget.store.shops
-              .where((shop) => shop.id == widget.shopId)
-              .firstOrNull;
-          final failed = widget.store.lastErrorMessage != null;
-          if (shop == null) {
-            return Stack(
-              children: [
-                if (widget.store.isLoading)
-                  const SkeletonShopPage(key: ValueKey('shop-detail-loading'))
+      body: OnlineOnly(
+        showBackButton: true,
+        child: ListenableBuilder(
+          listenable: widget.store,
+          builder: (context, _) {
+            final shop = widget.store.shops
+                .where((shop) => shop.id == widget.shopId)
+                .firstOrNull;
+            final failed = widget.store.lastErrorMessage != null;
+            if (shop == null) {
+              return Stack(
+                children: [
+                  if (widget.store.isLoading)
+                    const SkeletonShopPage(key: ValueKey('shop-detail-loading'))
+                  else
+                    _Message(
+                      key: const ValueKey('shop-detail-error'),
+                      icon: Icons.cloud_off_outlined,
+                      text: failed
+                          ? "Can't load items"
+                          : 'This shop is no '
+                                'longer available',
+                      onRetry: failed ? widget.store.retry : null,
+                    ),
+                  const SafeArea(child: BackButton()),
+                ],
+              );
+            }
+            // Viewed: keep it on the phone for offline mode.
+            savedShop.remember(shop);
+            // Only this shop's own items, in stock first.
+            final items = [
+              ...shop.products.where((item) => item.isAvailable),
+              ...shop.products.where((item) => !item.isAvailable),
+            ];
+            return CustomScrollView(
+              key: const ValueKey('shop-detail-scroll'),
+              slivers: [
+                _ShopHeader(shop: shop),
+                if (items.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _Message(
+                      key: const ValueKey('shop-detail-empty'),
+                      icon: failed
+                          ? Icons.cloud_off_outlined
+                          : Icons.inventory_2_outlined,
+                      text: failed
+                          ? "Can't load items"
+                          : 'No items in this shop yet',
+                      onRetry: failed ? widget.store.retry : null,
+                    ),
+                  )
                 else
-                  _Message(
-                    key: const ValueKey('shop-detail-error'),
-                    icon: Icons.cloud_off_outlined,
-                    text: failed
-                        ? "Can't load items"
-                        : 'This shop is no '
-                              'longer available',
-                    onRetry: failed ? widget.store.retry : null,
-                  ),
-                const SafeArea(child: BackButton()),
-              ],
-            );
-          }
-          // Only this shop's own items, in stock first.
-          final items = [
-            ...shop.products.where((item) => item.isAvailable),
-            ...shop.products.where((item) => !item.isAvailable),
-          ];
-          return CustomScrollView(
-            key: const ValueKey('shop-detail-scroll'),
-            slivers: [
-              _ShopHeader(shop: shop),
-              if (items.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _Message(
-                    key: const ValueKey('shop-detail-empty'),
-                    icon: failed
-                        ? Icons.cloud_off_outlined
-                        : Icons.inventory_2_outlined,
-                    text: failed
-                        ? "Can't load items"
-                        : 'No items in this shop yet',
-                    onRetry: failed ? widget.store.retry : null,
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
-                  sliver: SliverGrid.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.66,
-                        ),
-                    itemCount: items.length,
-                    itemBuilder: (context, index) {
-                      final item = items[index];
-                      return _ItemCard(
-                        key: ValueKey('shop-item-${item.id}'),
-                        item: item,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                ShopItemPage(shop: shop, product: item),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
+                    sliver: SliverGrid.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: 0.66,
                           ),
-                        ),
-                      );
-                    },
+                      itemCount: items.length,
+                      itemBuilder: (context, index) {
+                        final item = items[index];
+                        return _ItemCard(
+                          key: ValueKey('shop-item-${item.id}'),
+                          item: item,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ShopItemPage(shop: shop, product: item),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                SliverPadding(
+                  // Room below for the "Message shop" button.
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 96),
+                  sliver: SliverToBoxAdapter(
+                    child: ShopReviewsSection(
+                      shopId: shop.id,
+                      shopName: shop.name,
+                      onMessageShop: () => openChatWithShop(
+                        context,
+                        shopId: shop.id,
+                        shopName: shop.name,
+                        openItem: chatItemOpenerFor(widget.store),
+                      ),
+                    ),
                   ),
                 ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -426,6 +455,8 @@ class _ShopHeader extends StatelessWidget {
                               ),
                             ],
                           ),
+                          const SizedBox(height: 6),
+                          RatingBadge(shopId: shop.id, onDark: true),
                         ],
                       ),
                     ),
@@ -521,7 +552,9 @@ class _ItemCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      inStock ? 'In stock: ${item.quantity}' : 'Out of stock',
+                      inStock
+                          ? tr('In stock: {count}', {'count': item.quantity})
+                          : tr('Out of stock'),
                       style: TextStyle(
                         color: inStock
                             ? const Color(0xFF1E7A3C)
@@ -577,7 +610,7 @@ class _Message extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Try again'),
+                label: const AppText('Try again'),
               ),
             ],
           ],

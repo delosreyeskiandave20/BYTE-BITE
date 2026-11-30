@@ -7,8 +7,10 @@ import '../data/chat.dart';
 import '../data/price_format.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/offline_widgets.dart';
 import '../widgets/skeleton.dart';
 import 'shop_item_page.dart';
+import '../l10n/app_text.dart';
 
 /// Opens the shop item a chat message asks about. Null leaves cards
 /// untappable.
@@ -26,7 +28,7 @@ ChatItemOpener chatItemOpenerFor(ShopStore store) => (context, thread, item) {
       .firstOrNull;
   if (shop == null || product == null) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('This item is no longer listed.')),
+      const SnackBar(content: AppText('This item is no longer listed.')),
     );
     return;
   }
@@ -93,7 +95,7 @@ Future<void> openChatWithShop(
     messenger.showSnackBar(SnackBar(content: Text(error.message)));
   } catch (_) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('Could not open the chat. Try again.')),
+      const SnackBar(content: AppText('Could not open the chat. Try again.')),
     );
   }
 }
@@ -123,15 +125,15 @@ class _BuyerNameDialogState extends State<_BuyerNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Your name'),
+      title: const AppText('Your name'),
       content: TextField(
         key: const ValueKey('chat-buyer-name'),
         controller: _controller,
         autofocus: true,
         maxLength: maxChatNameLength,
         textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(
-          hintText: 'Shown to the seller',
+        decoration: InputDecoration(
+          hintText: tr('Shown to the seller'),
           counterText: '',
         ),
         onSubmitted: (_) => _submit(),
@@ -139,12 +141,12 @@ class _BuyerNameDialogState extends State<_BuyerNameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: const AppText('Cancel'),
         ),
         FilledButton(
           key: const ValueKey('chat-buyer-name-ok'),
           onPressed: _submit,
-          child: const Text('Start chat'),
+          child: const AppText('Start chat'),
         ),
       ],
     );
@@ -347,7 +349,7 @@ class _ChatPageState extends State<ChatPage> {
             children: [
               const Icon(Icons.cloud_off_outlined, color: AppColors.muted),
               const SizedBox(height: 8),
-              const Text(
+              const AppText(
                 "Can't load messages",
                 style: TextStyle(
                   color: AppColors.ink,
@@ -366,7 +368,7 @@ class _ChatPageState extends State<ChatPage> {
                 key: const ValueKey('chat-retry'),
                 onPressed: _retry,
                 icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Try again'),
+                label: const AppText('Try again'),
               ),
             ],
           ),
@@ -389,9 +391,10 @@ class _ChatPageState extends State<ChatPage> {
           padding: const EdgeInsets.all(28),
           child: Text(
             widget.asSeller
-                ? 'No messages yet.'
-                : 'Say hello to ${thread.shopName}. Ask about price, stock '
-                      'or fit.',
+                ? tr('No messages yet.')
+                : tr('Say hello to {shop}. Ask about price, stock or fit.', {
+                    'shop': thread.shopName,
+                  }),
             key: const ValueKey('chat-empty'),
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.muted, height: 1.4),
@@ -466,84 +469,90 @@ class _ChatPageState extends State<ChatPage> {
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
-      body: Column(
-        children: [
-          Expanded(child: _buildConversation(thread, me)),
-          SafeArea(
-            top: false,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.line)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_pendingItem case final pending?) ...[
-                    _PendingItem(
-                      item: pending,
-                      onRemove: () => setState(() => _pendingItem = null),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          key: const ValueKey('chat-input'),
-                          controller: _controller,
-                          minLines: 1,
-                          maxLines: 4,
-                          maxLength: maxChatMessageLength,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: InputDecoration(
-                            hintText: 'Write a message…',
-                            counterText: '',
-                            filled: true,
-                            fillColor: Colors.white,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 10,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(22),
-                              borderSide: const BorderSide(
-                                color: AppColors.line,
+      body: OnlineOnly(
+        title: tr('Messages need internet'),
+        message: tr(
+          'Your conversations with shops load from the internet. Connect to Wi-Fi or mobile data to read and send messages.',
+        ),
+        child: Column(
+          children: [
+            Expanded(child: _buildConversation(thread, me)),
+            SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.line)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_pendingItem case final pending?) ...[
+                      _PendingItem(
+                        item: pending,
+                        onRemove: () => setState(() => _pendingItem = null),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const ValueKey('chat-input'),
+                            controller: _controller,
+                            minLines: 1,
+                            maxLines: 4,
+                            maxLength: maxChatMessageLength,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              hintText: tr('Write a message…'),
+                              counterText: '',
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 10,
                               ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(22),
-                              borderSide: const BorderSide(
-                                color: AppColors.line,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(22),
+                                borderSide: const BorderSide(
+                                  color: AppColors.line,
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(22),
+                                borderSide: const BorderSide(
+                                  color: AppColors.line,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      IconButton.filled(
-                        key: const ValueKey('chat-send'),
-                        tooltip: 'Send',
-                        onPressed: _sending ? null : _send,
-                        icon: _sending
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.send_rounded),
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 6),
+                        IconButton.filled(
+                          key: const ValueKey('chat-send'),
+                          tooltip: tr('Send'),
+                          onPressed: _sending ? null : _send,
+                          icon: _sending
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.send_rounded),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -722,7 +731,7 @@ class _PendingItem extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                const AppText(
                   'Asking about this item',
                   style: TextStyle(
                     color: AppColors.primary,
@@ -744,7 +753,7 @@ class _PendingItem extends StatelessWidget {
           ),
           IconButton(
             key: const ValueKey('chat-pending-item-remove'),
-            tooltip: 'Remove item',
+            tooltip: tr('Remove item'),
             onPressed: onRemove,
             icon: const Icon(Icons.close, size: 18),
           ),
@@ -812,95 +821,105 @@ class _ChatInboxPageState extends State<ChatInboxPage> {
         elevation: 0,
         title: Text(shopInbox ? 'Customer messages' : 'My messages'),
       ),
-      body: StreamBuilder<List<ChatThread>>(
-        stream: _threads,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      "Can't load messages",
-                      key: ValueKey('inbox-error'),
-                      style: TextStyle(color: AppColors.muted),
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: () => setState(() => _threads = _load()),
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Try again'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-          if (!snapshot.hasData) {
-            return const SkeletonList(
-              key: ValueKey('inbox-loading'),
-              leadingSize: 44,
-              roundLeading: true,
-              card: false,
-            );
-          }
-          final list = snapshot.data!;
-          if (list.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Text(
-                  shopInbox
-                      ? 'No messages yet. Buyers can message you from your '
-                            'items.'
-                      : 'No messages yet. Tap "Message seller" on an item to '
-                            'ask a shop.',
-                  key: const ValueKey('inbox-empty'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted, height: 1.4),
-                ),
-              ),
-            );
-          }
-          final groups = _groupByPerson(list);
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-            itemCount: groups.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final group = groups[index];
-              final latest = group.first;
-              final asSeller = _asSellerIn(latest);
-              return _InboxTile(
-                thread: latest,
-                asSeller: asSeller,
-                // Unread messages across all of this person's chats.
-                unread: group.fold(
-                  0,
-                  (sum, thread) => sum + thread.unreadFor(asSeller: asSeller),
-                ),
-                productName: group
-                    .map((thread) => thread.productName)
-                    .firstWhere((name) => name.isNotEmpty, orElse: () => ''),
-                // In the combined list, say who each chat is with.
-                showRole: !shopInbox,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ChatPage(
-                      service: _chat,
-                      thread: latest,
-                      earlierThreads: group.skip(1).toList(),
-                      asSeller: asSeller,
-                      openItem: widget.openItem,
-                    ),
+      body: OnlineOnly(
+        title: tr('Messages need internet'),
+        message: tr(
+          'Your conversations with shops load from the internet. Connect to Wi-Fi or mobile data to read and send messages.',
+        ),
+        child: StreamBuilder<List<ChatThread>>(
+          stream: _threads,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const AppText(
+                        "Can't load messages",
+                        key: ValueKey('inbox-error'),
+                        style: TextStyle(color: AppColors.muted),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: () => setState(() => _threads = _load()),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const AppText('Try again'),
+                      ),
+                    ],
                   ),
                 ),
               );
-            },
-          );
-        },
+            }
+            if (!snapshot.hasData) {
+              return const SkeletonList(
+                key: ValueKey('inbox-loading'),
+                leadingSize: 44,
+                roundLeading: true,
+                card: false,
+              );
+            }
+            final list = snapshot.data!;
+            if (list.isEmpty) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Text(
+                    shopInbox
+                        ? tr(
+                            'No messages yet. Buyers can message you from '
+                            'your items.',
+                          )
+                        : tr(
+                            'No messages yet. Tap "Message seller" on an item '
+                            'to ask a shop.',
+                          ),
+                    key: const ValueKey('inbox-empty'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.muted, height: 1.4),
+                  ),
+                ),
+              );
+            }
+            final groups = _groupByPerson(list);
+            return ListView.separated(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+              itemCount: groups.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final group = groups[index];
+                final latest = group.first;
+                final asSeller = _asSellerIn(latest);
+                return _InboxTile(
+                  thread: latest,
+                  asSeller: asSeller,
+                  // Unread messages across all of this person's chats.
+                  unread: group.fold(
+                    0,
+                    (sum, thread) => sum + thread.unreadFor(asSeller: asSeller),
+                  ),
+                  productName: group
+                      .map((thread) => thread.productName)
+                      .firstWhere((name) => name.isNotEmpty, orElse: () => ''),
+                  // In the combined list, say who each chat is with.
+                  showRole: !shopInbox,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ChatPage(
+                        service: _chat,
+                        thread: latest,
+                        earlierThreads: group.skip(1).toList(),
+                        asSeller: asSeller,
+                        openItem: widget.openItem,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

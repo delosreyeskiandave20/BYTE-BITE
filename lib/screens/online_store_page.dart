@@ -6,14 +6,15 @@ import '../data/price_format.dart';
 import '../models/shop.dart';
 import '../theme/app_theme.dart';
 import '../widgets/marketplace_logo.dart';
+import '../l10n/app_text.dart';
 
 /// Opens [uri] in the marketplace app or browser, reporting a failure.
 Future<void> openOnlineStoreLink(BuildContext context, Uri uri) async {
   final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
   if (!opened && context.mounted) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Could not open the store.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: AppText('Could not open the store.')),
+    );
   }
 }
 
@@ -55,7 +56,7 @@ class OnlineStorePage extends StatelessWidget {
       backgroundColor: AppColors.paper,
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: tr('Back'),
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_back),
         ),
@@ -144,7 +145,7 @@ class _StoreHeader extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: () => openOnlineStoreLink(context, store.storeUri),
               icon: const Icon(Icons.open_in_new_rounded, size: 17),
-              label: const Text('Visit store'),
+              label: const AppText('Visit store'),
               style: OutlinedButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: AppColors.ink,
@@ -157,7 +158,7 @@ class _StoreHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          const AppText(
             'Prices may have changed. You pay on the marketplace.',
             style: TextStyle(color: AppColors.muted, fontSize: AppType.micro),
           ),
@@ -229,7 +230,7 @@ class _OnlineItemCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (highlighted) ...[
-                  const Text(
+                  const AppText(
                     'MATCHES YOUR SEARCH',
                     style: TextStyle(
                       color: AppColors.primary,
@@ -267,7 +268,7 @@ class _OnlineItemCard extends StatelessWidget {
           FilledButton.icon(
             onPressed: onBuy,
             icon: const Icon(Icons.shopping_cart_outlined, size: 16),
-            label: const Text('Buy'),
+            label: const AppText('Buy'),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
               minimumSize: const Size(0, 38),
@@ -420,8 +421,8 @@ class OnlineStoresSection extends StatelessWidget {
                                 ),
                                 if (entry.store.fromSeller) ...[
                                   const SizedBox(width: 4),
-                                  const Tooltip(
-                                    message: 'Seller on MotoScan',
+                                  Tooltip(
+                                    message: tr('Seller on MotoScan'),
                                     child: Icon(
                                       Icons.verified_rounded,
                                       size: 16,

@@ -8,7 +8,7 @@ final vehicleVariantImageAssets = Map<String, String>.unmodifiable({
           brand.key,
           model.key,
           variant,
-        ): 'assets/motorcycles/${_vehicleImageName(brand.key, model.key, variant)}.png',
+        ): 'assets/motorcycles/${_vehicleImageName(brand.key, model.key, variant)}.webp',
 });
 
 String? vehicleVariantImageAsset(String brand, String model, String variant) =>

@@ -7,6 +7,7 @@ import '../models/catalog_product.dart';
 import '../theme/app_theme.dart';
 import '../widgets/buy_options_button.dart';
 import 'motorcycle_parts_catalog_page.dart';
+import '../l10n/app_text.dart';
 
 class PartsCatalogPage extends StatefulWidget {
   const PartsCatalogPage({
@@ -45,7 +46,7 @@ class _PartsCatalogPageState extends State<PartsCatalogPage> {
       backgroundColor: AppColors.paper,
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back to part groups',
+          tooltip: tr('Back to part groups'),
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_back),
         ),
@@ -80,7 +81,7 @@ class _PartsCatalogPageState extends State<PartsCatalogPage> {
               ),
             ),
           const SizedBox(height: 18),
-          const Text(
+          const AppText(
             'Motorcycle parts categories',
             style: TextStyle(
               color: AppColors.ink,
@@ -89,7 +90,7 @@ class _PartsCatalogPageState extends State<PartsCatalogPage> {
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
+          const AppText(
             'Browse the supplied parts list by category.',
             style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
           ),
@@ -144,7 +145,7 @@ class _PartsCatalogPageState extends State<PartsCatalogPage> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          const AppText(
             'Catalog entries are starter records. Check product specifications and availability with the seller.',
             style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
           ),
@@ -261,7 +262,7 @@ class _DetailLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      label,
+      tr(label),
       style: const TextStyle(
         color: AppColors.muted,
         fontSize: 11,
@@ -288,7 +289,7 @@ class _EmptyCategory extends StatelessWidget {
         children: [
           Icon(Icons.inventory_2_outlined, size: 30, color: AppColors.faint),
           SizedBox(height: 10),
-          Text(
+          AppText(
             'No catalog entries in this group yet',
             textAlign: TextAlign.center,
             style: TextStyle(

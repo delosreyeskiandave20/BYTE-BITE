@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import 'asset_redirects.dart';
 import 'vehicle_part_added_images.dart';
 
 const vehiclePartsCatalogAssetPath = 'assets/motorcycle_parts_catalog.json';
@@ -65,6 +66,25 @@ class VehiclePartsVariant {
 }
 
 String? vehiclePartImageAsset({
+  required String category,
+  required String part,
+  String? brand,
+  String? model,
+  String? variant,
+}) {
+  final path = _vehiclePartImagePath(
+    category: category,
+    part: part,
+    brand: brand,
+    model: model,
+    variant: variant,
+  );
+  // Identical photos are bundled once and PNGs became JPGs; follow the
+  // path to the photo actually in the app.
+  return path == null ? null : bundledAsset(path);
+}
+
+String? _vehiclePartImagePath({
   required String category,
   required String part,
   String? brand,

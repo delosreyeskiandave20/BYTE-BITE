@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import 'asset_redirects.dart';
 import 'image_slug.dart';
 
 export 'image_slug.dart';
@@ -147,11 +148,16 @@ Future<PartImageIndex> loadPartImageIndex([AssetBundle? bundle]) async {
     designImageFolder,
   ];
   final byFolder = {for (final folder in folders) folder: <String, String>{}};
-  final assets = manifest.listAssets().toList()..sort();
-  for (final asset in assets) {
-    final folder = folders.where(asset.startsWith).firstOrNull;
+  // Bundled photos plus the old names of photos that were merged or
+  // converted, so every name still finds its (now shared) photo.
+  final assets = {...manifest.listAssets(), ...assetRedirects.keys}.toList()
+    ..sort();
+  for (final path in assets) {
+    final asset = bundledAsset(path);
+    final folder = folders.where(path.startsWith).firstOrNull;
     if (folder == null) continue;
-    final fileName = asset.substring(asset.lastIndexOf('/') + 1);
+    // Keyed by the original name, pointing at the bundled photo.
+    final fileName = path.substring(path.lastIndexOf('/') + 1);
     final dot = fileName.lastIndexOf('.');
     if (dot <= 0) continue;
     if (!_imageExtensions.contains(fileName.substring(dot).toLowerCase())) {

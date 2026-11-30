@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/part_category.dart';
 import '../theme/app_theme.dart';
+import '../l10n/app_text.dart';
 
 class PartCategoryGrid extends StatelessWidget {
   const PartCategoryGrid({
@@ -125,7 +126,7 @@ class _CategoryCard extends StatelessWidget {
                         children: [
                           if (!_hideName.contains(category.id))
                             Text(
-                              category.name,
+                              tr(category.name),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -140,7 +141,7 @@ class _CategoryCard extends StatelessWidget {
                             const SizedBox(height: 2),
                           if (!_hideSubtitle.contains(category.id))
                             Text(
-                              category.subtitle,
+                              tr(category.subtitle),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(

@@ -8,8 +8,10 @@ import '../data/vehicle_parts_catalog.dart';
 import 'search_page.dart';
 import 'shop_page.dart';
 import '../theme/app_theme.dart';
+import '../widgets/offline_widgets.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/zoomable_image.dart';
+import '../l10n/app_text.dart';
 
 class MotorcyclePartsCatalogPage extends StatefulWidget {
   const MotorcyclePartsCatalogPage({
@@ -48,11 +50,11 @@ class _MotorcyclePartsCatalogPageState
       appBar: AppBar(
         backgroundColor: Colors.white,
         leading: IconButton(
-          tooltip: 'Back to home',
+          tooltip: tr('Back to home'),
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_back),
         ),
-        title: const Text('Parts by motorcycle'),
+        title: const AppText('Parts by motorcycle'),
       ),
       body: FutureBuilder<List<VehiclePartsVariant>>(
         future: _catalogFuture,
@@ -117,7 +119,7 @@ class _MotorcyclePartsCatalogPageState
               ),
               const SizedBox(height: 10),
               _VehicleSelection(
-                label: 'MODEL',
+                label: tr('MODEL'),
                 value: model,
                 choices: models,
                 imageAssetForChoice: (choice) {
@@ -138,7 +140,7 @@ class _MotorcyclePartsCatalogPageState
               ),
               const SizedBox(height: 10),
               _VehicleChoiceGroup(
-                label: 'VARIANT',
+                label: tr('VARIANT'),
                 choices: variants.map((vehicle) => vehicle.variant).toList(),
                 selected: selected.variant,
                 onSelected: (value) => setState(() => _selectedVariant = value),
@@ -375,20 +377,25 @@ class _VehiclePartTile extends StatelessWidget {
                     height: 1.4,
                   ),
                 ),
-                const SizedBox(height: 7),
-                FilledButton.icon(
-                  key: ValueKey('find-in-shop-$part'),
-                  onPressed: () => _findInShop(context),
-                  icon: const Icon(Icons.storefront_outlined, size: 17),
-                  label: const Text('Find in shop'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    textStyle: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                // The shop is online-only, so offline mode hides the button.
+                OnlineFeature(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 7),
+                    child: FilledButton.icon(
+                      key: ValueKey('find-in-shop-$part'),
+                      onPressed: () => _findInShop(context),
+                      icon: const Icon(Icons.storefront_outlined, size: 17),
+                      label: const AppText('Find in shop'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        textStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -513,7 +520,7 @@ class _VehiclePartImage extends StatelessWidget {
         children: [
           Icon(Icons.add_a_photo_outlined, size: 19, color: AppColors.primary),
           SizedBox(height: 3),
-          Text(
+          AppText(
             'Add image',
             style: TextStyle(color: AppColors.muted, fontSize: 8),
           ),
@@ -689,7 +696,7 @@ class _BrandChoiceGrid extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.only(bottom: 6),
-          child: Text(
+          child: AppText(
             'BRAND',
             style: TextStyle(
               color: AppColors.muted,

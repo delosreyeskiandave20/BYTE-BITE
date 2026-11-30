@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/saved_shop.dart';
 import '../data/item_parts.dart';
 import '../data/item_specs.dart';
 import '../data/marketplace.dart';
@@ -9,13 +10,16 @@ import '../theme/app_theme.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/marketplace_logo.dart';
 import '../widgets/motoscan_wordmark.dart';
+import '../widgets/offline_widgets.dart';
 import '../data/my_motorcycle.dart';
 import '../widgets/shop_item_card.dart';
+import '../widgets/shop_reviews.dart';
 import '../widgets/skeleton.dart';
 import 'online_store_page.dart';
 import 'chat_pages.dart';
 import 'shop_browse_pages.dart';
 import 'shop_item_page.dart';
+import '../l10n/app_text.dart';
 
 /// Pseudo-category that shows every product in a shop.
 const _allCategories = 'All';
@@ -96,7 +100,7 @@ class _ShopPageState extends State<ShopPage> {
         foregroundColor: AppColors.ink,
         elevation: 0,
         title: Semantics(
-          label: 'MotoScan Shop',
+          label: tr('MotoScan Shop'),
           header: true,
           excludeSemantics: true,
           child: FittedBox(
@@ -116,7 +120,7 @@ class _ShopPageState extends State<ShopPage> {
                     color: AppColors.ink,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Text(
+                  child: const AppText(
                     'SHOP',
                     style: TextStyle(
                       color: Colors.white,
@@ -133,7 +137,7 @@ class _ShopPageState extends State<ShopPage> {
         actions: [
           IconButton(
             key: const ValueKey('open-my-messages'),
-            tooltip: 'My messages',
+            tooltip: tr('My messages'),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) =>
@@ -144,63 +148,70 @@ class _ShopPageState extends State<ShopPage> {
           ),
           if (widget.onOwnerSignIn != null)
             IconButton(
-              tooltip: 'Manage your shop',
+              tooltip: tr('Manage your shop'),
               onPressed: widget.onOwnerSignIn,
               icon: const Icon(Icons.person_outline),
             ),
         ],
       ),
       body: SafeArea(
-        child: AnimatedBuilder(
-          animation: Listenable.merge([widget.store, myMotorcycle]),
-          builder: (context, _) {
-            if (widget.store.isLoading && widget.store.shops.isEmpty) {
-              return const SkeletonList(key: ValueKey('shop-loading'));
-            }
+        // The shop is the online part of MotoScan.
+        child: OnlineOnly(
+          child: AnimatedBuilder(
+            animation: Listenable.merge([widget.store, myMotorcycle]),
+            builder: (context, _) {
+              if (widget.store.isLoading && widget.store.shops.isEmpty) {
+                return const SkeletonList(key: ValueKey('shop-loading'));
+              }
 
-            final error = widget.store.lastErrorMessage;
-            if (error != null && widget.store.shops.isEmpty) {
-              return _ShopStatus(
-                key: const ValueKey('shop-error'),
-                icon: Icons.cloud_off_outlined,
-                title: 'Could not load shops',
-                message: error,
-                actionLabel: 'Retry',
-                onAction: widget.store.retry,
+              final error = widget.store.lastErrorMessage;
+              if (error != null && widget.store.shops.isEmpty) {
+                return _ShopStatus(
+                  key: const ValueKey('shop-error'),
+                  icon: Icons.cloud_off_outlined,
+                  title: tr('Could not load shops'),
+                  message: error,
+                  actionLabel: tr('Retry'),
+                  onAction: widget.store.retry,
+                );
+              }
+
+              return RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () {
+                  widget.store.retry();
+                  return Future<void>.value();
+                },
+                child: _ShopContent(
+                  key: const ValueKey('shop-content'),
+                  store: widget.store,
+                  query: widget.initialProductQuery,
+                  initialShopName: widget.initialShopName,
+                  selectedCategory: _selectedCategory,
+                  selectedShopId: _selectedShopId,
+                  onShopSelected: (shop) {
+                    // Picked: keep it on the phone for offline mode.
+                    savedShop.remember(shop);
+                    setState(() {
+                      _selectedShopId = shop.id;
+                      _selectedCategory = _allCategories;
+                    });
+                  },
+                  searchQuery: _searchQuery,
+                  searchController: _searchController,
+                  onSearchChanged: (value) =>
+                      setState(() => _searchQuery = value),
+                  onClearSearch: _clearSearch,
+                  onCategorySelected: (category) =>
+                      setState(() => _selectedCategory = category),
+                  onVisitShop: _visitShop,
+                  onOpenShopList: _openShopList,
+                  onOpenMarketplace: _openMarketplace,
+                  error: error,
+                ),
               );
-            }
-
-            return RefreshIndicator(
-              color: AppColors.primary,
-              onRefresh: () {
-                widget.store.retry();
-                return Future<void>.value();
-              },
-              child: _ShopContent(
-                key: const ValueKey('shop-content'),
-                store: widget.store,
-                query: widget.initialProductQuery,
-                initialShopName: widget.initialShopName,
-                selectedCategory: _selectedCategory,
-                selectedShopId: _selectedShopId,
-                onShopSelected: (shop) => setState(() {
-                  _selectedShopId = shop.id;
-                  _selectedCategory = _allCategories;
-                }),
-                searchQuery: _searchQuery,
-                searchController: _searchController,
-                onSearchChanged: (value) =>
-                    setState(() => _searchQuery = value),
-                onClearSearch: _clearSearch,
-                onCategorySelected: (category) =>
-                    setState(() => _selectedCategory = category),
-                onVisitShop: _visitShop,
-                onOpenShopList: _openShopList,
-                onOpenMarketplace: _openMarketplace,
-                error: error,
-              ),
-            );
-          },
+            },
+          ),
         ),
       ),
     );
@@ -336,7 +347,7 @@ class _ShopContent extends StatelessWidget {
                 onChanged: onSearchChanged,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Search shops, parts, or locations',
+                  hintText: tr('Search shops, parts, or locations'),
                   prefixIcon: const Icon(
                     Icons.search,
                     color: AppColors.primary,
@@ -344,7 +355,7 @@ class _ShopContent extends StatelessWidget {
                   suffixIcon: searchQuery.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Clear shop search',
+                          tooltip: tr('Clear shop search'),
                           onPressed: onClearSearch,
                           icon: const Icon(Icons.close),
                         ),
@@ -494,9 +505,9 @@ class _ShopContent extends StatelessWidget {
               ],
               if (canVisit && query == null) ...[
                 const SizedBox(height: 22),
-                const _SectionHeading(
-                  title: 'Shop online',
-                  subtitle: 'Not near a shop? Search these marketplaces.',
+                _SectionHeading(
+                  title: tr('Shop online'),
+                  subtitle: tr('Not near a shop? Search these marketplaces.'),
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -620,7 +631,7 @@ class _MyMotorcyclePickerState extends State<_MyMotorcyclePicker> {
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
-            child: Text(
+            child: AppText(
               'Which motorcycle do you ride?',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
             ),
@@ -629,8 +640,8 @@ class _MyMotorcyclePickerState extends State<_MyMotorcyclePicker> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
               key: const ValueKey('my-motorcycle-search'),
-              decoration: const InputDecoration(
-                hintText: 'Search motorcycle…',
+              decoration: InputDecoration(
+                hintText: tr('Search motorcycle…'),
                 prefixIcon: Icon(Icons.search),
                 border: OutlineInputBorder(),
                 isDense: true,
@@ -644,7 +655,7 @@ class _MyMotorcyclePickerState extends State<_MyMotorcyclePicker> {
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return const Center(
-                    child: Text('Could not load the motorcycle list.'),
+                    child: AppText('Could not load the motorcycle list.'),
                   );
                 }
                 if (!snapshot.hasData) {
@@ -660,7 +671,7 @@ class _MyMotorcyclePickerState extends State<_MyMotorcyclePicker> {
                       ListTile(
                         key: const ValueKey('my-motorcycle-clear'),
                         leading: const Icon(Icons.clear),
-                        title: const Text('Clear my motorcycle'),
+                        title: const AppText('Clear my motorcycle'),
                         onTap: () => Navigator.of(context).pop(''),
                       ),
                     for (final brand in motorcyclesByBrand(
@@ -834,7 +845,7 @@ class _ShopPicker extends StatelessWidget {
           child: Row(
             children: [
               const Expanded(
-                child: Text(
+                child: AppText(
                   'Visit a shop',
                   style: TextStyle(
                     color: AppColors.muted,
@@ -849,7 +860,7 @@ class _ShopPicker extends StatelessWidget {
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                 ),
-                child: const Text('See all shops'),
+                child: const AppText('See all shops'),
               ),
             ],
           ),
@@ -983,6 +994,8 @@ class _ShopCard extends StatelessWidget {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 3),
+                      RatingBadge(shopId: shop.id),
                     ],
                   ),
                 ),
@@ -990,7 +1003,7 @@ class _ShopCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   IconButton.filledTonal(
                     key: ValueKey('visit-button-${shop.id}'),
-                    tooltip: 'Visit shop',
+                    tooltip: tr('Visit shop'),
                     onPressed: onVisit,
                     style: IconButton.styleFrom(
                       backgroundColor: AppColors.primarySoft,
@@ -1015,7 +1028,7 @@ class _ShopCard extends StatelessWidget {
           ],
           const Divider(height: 24, color: AppColors.line),
           if (products.isEmpty)
-            const Text(
+            const AppText(
               'No products listed yet.',
               style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
@@ -1140,7 +1153,7 @@ class _EmptyShops extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onClear,
               icon: const Icon(Icons.close, size: 17),
-              label: const Text('Clear search'),
+              label: const AppText('Clear search'),
             ),
           ],
         ],

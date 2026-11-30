@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/saved_shop.dart';
 import '../data/chat.dart';
 import '../data/facebook_link.dart';
 import '../data/item_parts.dart';
@@ -9,6 +10,7 @@ import '../models/shop.dart';
 import '../theme/app_theme.dart';
 import '../widgets/shop_item_card.dart';
 import 'chat_pages.dart';
+import '../l10n/app_text.dart';
 
 /// Turns a shop's contact into a link: a PH mobile number becomes an SMS
 /// link, and web or Messenger addresses open in the browser/app.
@@ -64,7 +66,7 @@ class _ShopItemPageState extends State<ShopItemPage> {
     final opened = await (widget.openLink ?? _openExternally)(uri);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the seller contact.')),
+        const SnackBar(content: AppText('Could not open the seller contact.')),
       );
     }
   }
@@ -86,6 +88,8 @@ class _ShopItemPageState extends State<ShopItemPage> {
   Widget build(BuildContext context) {
     final product = widget.product;
     final shop = widget.shop;
+    // Viewed: keep this shop on the phone for offline mode.
+    savedShop.remember(shop);
     final gallery = product.gallery;
     final contact = sellerContactUri(shop.contact);
     final mine = widget.myMotorcycle;
@@ -167,8 +171,8 @@ class _ShopItemPageState extends State<ShopItemPage> {
                 const SizedBox(height: 4),
                 Text(
                   product.isAvailable
-                      ? '${product.quantity} in stock'
-                      : 'Out of stock',
+                      ? tr('{count} in stock', {'count': product.quantity})
+                      : tr('Out of stock'),
                   style: TextStyle(
                     color: product.isAvailable
                         ? AppColors.success
@@ -191,7 +195,7 @@ class _ShopItemPageState extends State<ShopItemPage> {
                   _InfoRow('Condition', product.condition),
                 if (product.brand.isNotEmpty) _InfoRow('Brand', product.brand),
                 const SizedBox(height: 18),
-                const Text(
+                const AppText(
                   '✅ Fits these motorcycles:',
                   style: TextStyle(
                     color: AppColors.ink,
@@ -200,9 +204,9 @@ class _ShopItemPageState extends State<ShopItemPage> {
                 ),
                 const SizedBox(height: 6),
                 if (product.fitsAll)
-                  const Text('All motorcycles (universal)')
+                  const AppText('All motorcycles (universal)')
                 else if (product.motorcycles.isEmpty)
-                  const Text(
+                  const AppText(
                     'Not listed. Ask the seller.',
                     style: TextStyle(color: AppColors.muted),
                   )
@@ -235,7 +239,7 @@ class _ShopItemPageState extends State<ShopItemPage> {
                 ],
                 if (product.description.isNotEmpty) ...[
                   const SizedBox(height: 18),
-                  const Text(
+                  const AppText(
                     'Description',
                     style: TextStyle(
                       color: AppColors.ink,
@@ -318,7 +322,7 @@ class _ShopItemPageState extends State<ShopItemPage> {
                           service: widget.chatService,
                         ),
                         icon: const Icon(Icons.chat_bubble_outline),
-                        label: const Text('Message seller'),
+                        label: const AppText('Message seller'),
                       ),
                       // The shop's Facebook page: opens Messenger directly.
                       if (parseFacebookLink(shop.contact)
@@ -333,12 +337,12 @@ class _ShopItemPageState extends State<ShopItemPage> {
                           onPressed: () =>
                               _messageSeller(facebook.messengerUri),
                           icon: const Icon(Icons.facebook),
-                          label: const Text('Message on Facebook'),
+                          label: const AppText('Message on Facebook'),
                         ),
                         TextButton(
                           key: const ValueKey('view-facebook-page'),
                           onPressed: () => _messageSeller(facebook.pageUri),
-                          child: const Text('View Facebook page'),
+                          child: const AppText('View Facebook page'),
                         ),
                       ] else if (contact != null) ...[
                         // Older shops saved a phone number here.
@@ -377,7 +381,10 @@ class _InfoRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 86,
-            child: Text(label, style: const TextStyle(color: AppColors.muted)),
+            child: Text(
+              tr(label),
+              style: const TextStyle(color: AppColors.muted),
+            ),
           ),
           Expanded(
             child: Text(

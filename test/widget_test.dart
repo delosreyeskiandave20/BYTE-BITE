@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:flutter_application_1/data/accessories_maintenance_catalog.dart';
+import 'package:flutter_application_1/data/asset_redirects.dart';
 import 'package:flutter_application_1/data/catalog_images.dart';
 import 'package:flutter_application_1/data/choice_descriptions.dart';
 import 'package:flutter_application_1/data/part_descriptions.dart';
@@ -267,11 +268,11 @@ void main() {
         await rootBundle.load(imageAsset!);
       }
       for (final image in [
-        'engine-showcase.png',
-        'electrical-showcase.png',
-        'suspension-showcase.png',
-        'wheels-showcase.png',
-        'body-showcase.png',
+        'engine-showcase.webp',
+        'electrical-showcase.webp',
+        'suspension-showcase.webp',
+        'wheels-showcase.webp',
+        'body-showcase.webp',
       ]) {
         await rootBundle.load('assets/parts/$image');
       }
@@ -700,7 +701,7 @@ void main() {
     expect(find.text('Find videos & details on Google'), findsOneWidget);
     expect(find.text('95 model-level part candidates'), findsNothing);
     expect(
-      _motorcycleImage('assets/motorcycles/honda_beat_playful.png'),
+      _motorcycleImage('assets/motorcycles/honda_beat_playful.webp'),
       findsWidgets,
     );
     expect(find.text('No vehicle image available'), findsNothing);
@@ -709,14 +710,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Premium'), findsNWidgets(2));
     expect(
-      _motorcycleImage('assets/motorcycles/honda_beat_premium.png'),
+      _motorcycleImage('assets/motorcycles/honda_beat_premium.webp'),
       findsOneWidget,
     );
     await tester.tap(find.byTooltip('Zoom motorcycle image'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Close zoomed image'), findsOneWidget);
     expect(
-      _motorcycleImage('assets/motorcycles/honda_beat_premium.png'),
+      _motorcycleImage('assets/motorcycles/honda_beat_premium.webp'),
       findsNWidgets(2),
     );
     await tester.tap(find.byTooltip('Close zoomed image'));
@@ -747,7 +748,7 @@ void main() {
     );
     expect(find.text('Mio Gear'), findsOneWidget);
     expect(
-      _motorcycleImage('assets/motorcycles/yamaha_mio_gear_standard.png'),
+      _motorcycleImage('assets/motorcycles/yamaha_mio_gear_standard.webp'),
       findsWidgets,
     );
 
@@ -1215,7 +1216,7 @@ void main() {
         (widget) =>
             widget is Image &&
             _assetNameOf(widget.image) ==
-                'assets/motorcycles/honda_beat_playful.png',
+                'assets/motorcycles/honda_beat_playful.webp',
       ),
       findsNWidgets(2),
     );
@@ -1223,30 +1224,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Engine oil'), findsOneWidget);
     expect(find.text('CVT drive belt'), findsOneWidget);
+    bool isBeatPlayfulPhoto(Widget widget) =>
+        widget is Image &&
+        _isPhotoFrom(
+          _assetNameOf(widget.image) ?? '',
+          'assets/vehicle_parts/beat_playful/',
+        );
     final partImageAssets = tester
-        .widgetList<Image>(
-          find.byWidgetPredicate(
-            (widget) =>
-                widget is Image &&
-                _assetNameOf(widget.image)
-                        ?.startsWith('assets/vehicle_parts/beat_playful/') ==
-                    true,
-          ),
-        )
+        .widgetList<Image>(find.byWidgetPredicate(isBeatPlayfulPhoto))
         .map((image) => _assetNameOf(image.image))
         .toSet();
     final partImages = tester.widgetList<Image>(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is Image &&
-            _assetNameOf(widget.image)
-                    ?.startsWith('assets/vehicle_parts/beat_playful/') ==
-                true,
-      ),
+      find.byWidgetPredicate(isBeatPlayfulPhoto),
     );
     expect(partImageAssets, {
-      'assets/vehicle_parts/beat_playful/engine_oil.jpg',
-      'assets/vehicle_parts/beat_playful/cvt_drive_belt.png',
+      bundledAsset('assets/vehicle_parts/beat_playful/engine_oil.jpg'),
+      bundledAsset('assets/vehicle_parts/beat_playful/cvt_drive_belt.png'),
     });
     expect(partImages, isNotEmpty);
     expect(partImages.every((image) => image.fit == BoxFit.contain), isTrue);
@@ -1407,7 +1400,10 @@ void main() {
           category: category.name,
           part: entry.key,
         );
-        expect(asset, 'assets/vehicle_parts/click125_standard/${entry.value}');
+        expect(
+          asset,
+          bundledAsset('assets/vehicle_parts/click125_standard/${entry.value}'),
+        );
         await rootBundle.load(asset!);
       }
 
@@ -1419,7 +1415,7 @@ void main() {
           category: 'Suspension',
           part: 'Fork bushing',
         ),
-        'assets/vehicle_parts/click125_standard/fork_bushing.jpg',
+        bundledAsset('assets/vehicle_parts/click125_standard/fork_bushing.jpg'),
       );
       expect(
         vehiclePartImageAsset(
@@ -1429,7 +1425,7 @@ void main() {
           category: 'Body',
           part: 'Grab rail',
         ),
-        'assets/vehicle_parts/click125_standard/grab_rail.jpg',
+        bundledAsset('assets/vehicle_parts/click125_standard/grab_rail.jpg'),
       );
     },
   );
@@ -1451,7 +1447,10 @@ void main() {
           category: entry.key == 'Engine oil' ? 'Engine' : 'Body',
           part: entry.key,
         );
-        expect(asset, 'assets/vehicle_parts/beat_playful/${entry.value}');
+        expect(
+          asset,
+          bundledAsset('assets/vehicle_parts/beat_playful/${entry.value}'),
+        );
         await rootBundle.load(asset!);
       }
 
@@ -1471,12 +1470,16 @@ void main() {
           category: 'Body',
           part: entry.key,
         );
-        expect(asset, 'assets/vehicle_parts/beat_premium/${entry.value}');
+        expect(
+          asset,
+          bundledAsset('assets/vehicle_parts/beat_premium/${entry.value}'),
+        );
         await rootBundle.load(asset!);
       }
 
-      const brakeAsset =
-          'assets/vehicle_parts/beat_premium/brake_disc_or_drum.png';
+      final brakeAsset = bundledAsset(
+        'assets/vehicle_parts/beat_premium/brake_disc_or_drum.png',
+      );
       expect(
         vehiclePartImageAsset(
           brand: 'Honda',
@@ -1529,8 +1532,13 @@ void main() {
             category: 'Body',
             part: part,
           );
-          expect(imageAsset, startsWith('assets/vehicle_parts/$folder/'));
-          await rootBundle.load(imageAsset!);
+          // Its own photo (identical files are bundled once, so it may be
+          // stored under the other variant's folder).
+          expect(
+            _isPhotoFrom(imageAsset!, 'assets/vehicle_parts/$folder/'),
+            isTrue,
+          );
+          await rootBundle.load(imageAsset);
         }
 
         for (final part in [
@@ -1547,8 +1555,11 @@ void main() {
             category: 'Body',
             part: part,
           );
-          expect(imageAsset, startsWith('assets/vehicle_parts/click125_'));
-          await rootBundle.load(imageAsset!);
+          expect(
+            _isPhotoFrom(imageAsset!, 'assets/vehicle_parts/click125_'),
+            isTrue,
+          );
+          await rootBundle.load(imageAsset);
         }
       }
     },
@@ -1897,3 +1908,11 @@ class _FakePhotoStorage implements ProductPhotoStorage {
     required PickedPhoto photo,
   }) async => 'https://photos.example.com/${++count}.${photo.extension}';
 }
+
+/// Whether [asset] is a photo from [folderPrefix]: stored there, or an
+/// identical photo bundled once elsewhere for it.
+bool _isPhotoFrom(String asset, String folderPrefix) =>
+    asset.startsWith(folderPrefix) ||
+    assetRedirects.entries.any(
+      (entry) => entry.key.startsWith(folderPrefix) && entry.value == asset,
+    );

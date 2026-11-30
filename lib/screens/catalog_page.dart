@@ -7,6 +7,7 @@ import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/zoomable_image.dart';
 import '../widgets/buy_options_button.dart';
+import '../l10n/app_text.dart';
 
 class CatalogPage extends StatefulWidget {
   const CatalogPage({
@@ -60,7 +61,7 @@ class _CatalogPageState extends State<CatalogPage> {
       backgroundColor: AppColors.paper,
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back to home',
+          tooltip: tr('Back to home'),
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_back),
         ),
@@ -463,7 +464,7 @@ class _MaintenanceChoiceList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        const AppText(
           'AVAILABLE CHOICES',
           style: TextStyle(
             color: AppColors.muted,

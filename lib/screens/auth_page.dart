@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../data/owner_auth.dart';
 import '../theme/app_theme.dart';
 import '../widgets/motoscan_wordmark.dart';
+import '../l10n/app_text.dart';
 
 const _authErrorMessages = <String, String>{
   'invalid-email': 'Enter a valid email address.',
@@ -103,7 +104,7 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text(
+              content: AppText(
                 'Account created. Check your inbox to verify your email.',
               ),
             ),
@@ -163,14 +164,14 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Reset password'),
+          title: const AppText('Reset password'),
           content: TextField(
             controller: controller,
             autofocus: true,
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
-            decoration: const InputDecoration(
-              labelText: 'Email address',
+            decoration: InputDecoration(
+              labelText: tr('Email address'),
               hintText: 'you@example.com',
             ),
             onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
@@ -178,12 +179,12 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: const AppText('Cancel'),
             ),
             FilledButton(
               onPressed: () =>
                   Navigator.of(context).pop(controller.text.trim()),
-              child: const Text('Send reset email'),
+              child: const AppText('Send reset email'),
             ),
           ],
         );
@@ -205,7 +206,7 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Password reset email sent. Check your inbox.'),
+          content: AppText('Password reset email sent. Check your inbox.'),
         ),
       );
     } catch (error) {
@@ -232,7 +233,7 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
                     alignment: Alignment.centerLeft,
                     child: IconButton(
                       onPressed: () => Navigator.of(context).maybePop(),
-                      tooltip: 'Back',
+                      tooltip: tr('Back'),
                       icon: const Icon(
                         Icons.arrow_back_ios_new_rounded,
                         size: 18,
@@ -305,7 +306,7 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
                                 color: AppColors.primarySoft,
                                 borderRadius: BorderRadius.circular(999),
                               ),
-                              child: const Text(
+                              child: const AppText(
                                 'Shop owner access',
                                 style: TextStyle(
                                   color: AppColors.primary,
@@ -355,8 +356,8 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
                                           TextCapitalization.words,
                                       textInputAction: TextInputAction.next,
                                       autofillHints: const [AutofillHints.name],
-                                      decoration: const InputDecoration(
-                                        labelText: 'Full name',
+                                      decoration: InputDecoration(
+                                        labelText: tr('Full name'),
                                         prefixIcon: Icon(Icons.person_outline),
                                       ),
                                       validator: (value) =>
@@ -372,8 +373,8 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
                                     textInputAction: TextInputAction.next,
                                     autocorrect: false,
                                     autofillHints: const [AutofillHints.email],
-                                    decoration: const InputDecoration(
-                                      labelText: 'Email address',
+                                    decoration: InputDecoration(
+                                      labelText: tr('Email address'),
                                       prefixIcon: Icon(Icons.email_outlined),
                                     ),
                                     validator: _validateEmail,
@@ -396,7 +397,7 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
                                         ? (_) => _submit()
                                         : null,
                                     decoration: InputDecoration(
-                                      labelText: 'Password',
+                                      labelText: tr('Password'),
                                       prefixIcon: const Icon(
                                         Icons.lock_outline,
                                       ),
@@ -430,7 +431,7 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
                                       ],
                                       onFieldSubmitted: (_) => _submit(),
                                       decoration: InputDecoration(
-                                        labelText: 'Confirm password',
+                                        labelText: tr('Confirm password'),
                                         prefixIcon: const Icon(
                                           Icons.lock_outline,
                                         ),
@@ -473,7 +474,7 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
                                     : widget.onForgotPassword == null
                                     ? null
                                     : _forgotPassword,
-                                child: const Text('Forgot password?'),
+                                child: const AppText('Forgot password?'),
                               ),
                             ),
                           if (_error != null) ...[

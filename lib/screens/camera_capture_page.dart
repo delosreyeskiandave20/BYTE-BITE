@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../l10n/app_text.dart';
+
 class CameraCapturePage extends StatefulWidget {
   const CameraCapturePage({super.key, this.cameraLister});
 
@@ -199,7 +201,7 @@ class _CameraCapturePageState extends State<CameraCapturePage>
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Take a photo'),
+        title: const AppText('Take a photo'),
       ),
       body: SafeArea(child: _buildBody()),
     );
@@ -221,7 +223,7 @@ class _CameraCapturePageState extends State<CameraCapturePage>
         children: [
           CircularProgressIndicator(color: Colors.white),
           SizedBox(height: 16),
-          Text(
+          AppText(
             'Starting camera…',
             style: TextStyle(color: Colors.white70, fontSize: 14),
           ),
@@ -239,7 +241,7 @@ class _CameraCapturePageState extends State<CameraCapturePage>
           child: Center(
             child: Semantics(
               image: true,
-              label: 'Camera preview',
+              label: tr('Camera preview'),
               child: CameraPreview(controller),
             ),
           ),
@@ -265,7 +267,7 @@ class _CameraCapturePageState extends State<CameraCapturePage>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                const AppText(
                   'Fit the part inside the frame',
                   style: TextStyle(
                     color: Colors.white,
@@ -285,7 +287,7 @@ class _CameraCapturePageState extends State<CameraCapturePage>
                       child: _cameras.length > 1
                           ? IconButton(
                               key: const ValueKey('camera-switch-button'),
-                              tooltip: 'Switch camera',
+                              tooltip: tr('Switch camera'),
                               onPressed: _starting || _capturing
                                   ? null
                                   : _switchCamera,
@@ -309,7 +311,7 @@ class _CameraCapturePageState extends State<CameraCapturePage>
 
   Widget _captureButton() {
     return Tooltip(
-      message: 'Capture photo',
+      message: tr('Capture photo'),
       child: InkResponse(
         key: const ValueKey('camera-capture-button'),
         onTap: _capturing ? null : _capturePhoto,
@@ -358,7 +360,7 @@ class _CameraCapturePageState extends State<CameraCapturePage>
               size: 56,
             ),
             const SizedBox(height: 16),
-            const Text(
+            const AppText(
               'Camera unavailable',
               style: TextStyle(
                 color: Colors.white,
@@ -381,18 +383,18 @@ class _CameraCapturePageState extends State<CameraCapturePage>
               key: const ValueKey('camera-retry-button'),
               onPressed: () => _initializeCamera(),
               icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Try again'),
+              label: const AppText('Try again'),
             ),
             const SizedBox(height: 8),
             TextButton.icon(
               key: const ValueKey('camera-fallback-button'),
               onPressed: _capturing ? null : _useDeviceCameraApp,
               icon: const Icon(Icons.photo_camera_outlined, size: 18),
-              label: const Text('Open camera app instead'),
+              label: const AppText('Open camera app instead'),
               style: TextButton.styleFrom(foregroundColor: Colors.white),
             ),
             const SizedBox(height: 4),
-            const Text(
+            const AppText(
               'You can also close the camera and upload a photo from the Scan tab.',
               textAlign: TextAlign.center,
               style: TextStyle(

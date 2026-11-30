@@ -8,6 +8,7 @@ import '../data/motorcycle_info.dart';
 import '../data/parts_catalog.dart';
 import '../data/price_format.dart';
 import '../data/vehicle_images.dart';
+import '../l10n/app_text.dart';
 
 Uri motorcycleGoogleSearchUri({
   required String brand,
@@ -211,7 +212,7 @@ class _VehicleVariantCarouselState extends State<VehicleVariantCarousel> {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: _CarouselArrow(
-                          tooltip: 'Previous motorcycle variant',
+                          tooltip: tr('Previous motorcycle variant'),
                           icon: Icons.chevron_left,
                           onPressed: _showPrevious,
                         ),
@@ -219,7 +220,7 @@ class _VehicleVariantCarouselState extends State<VehicleVariantCarousel> {
                       Align(
                         alignment: Alignment.centerRight,
                         child: _CarouselArrow(
-                          tooltip: 'Next motorcycle variant',
+                          tooltip: tr('Next motorcycle variant'),
                           icon: Icons.chevron_right,
                           onPressed: _showNext,
                         ),
@@ -267,7 +268,7 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      text.toUpperCase(),
+      tr(text).toUpperCase(),
       style: const TextStyle(
         color: AppColors.muted,
         fontSize: AppType.micro,
@@ -372,7 +373,7 @@ class _VehiclePlaceholder extends StatelessWidget {
             color: AppColors.primary,
           ),
           const SizedBox(height: 10),
-          Text(
+          AppText(
             'No vehicle image available',
             style: TextStyle(
               color: AppColors.ink.withValues(alpha: 0.72),
@@ -453,7 +454,7 @@ void _showZoomedImage(BuildContext context, String imageAsset) {
               top: 8,
               right: 8,
               child: IconButton(
-                tooltip: 'Close zoomed image',
+                tooltip: tr('Close zoomed image'),
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close),
                 color: AppColors.primary,
@@ -485,7 +486,9 @@ class _MotorcycleDetails extends StatelessWidget {
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the Google search link.')),
+        const SnackBar(
+          content: AppText('Could not open the Google search link.'),
+        ),
       );
     }
   }
@@ -508,7 +511,7 @@ class _MotorcycleDetails extends StatelessWidget {
           Row(
             children: [
               const Expanded(
-                child: Text(
+                child: AppText(
                   'Available variants',
                   style: TextStyle(
                     color: AppColors.ink,
@@ -569,7 +572,7 @@ class _MotorcycleDetails extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: () => _openGoogleSearch(context),
               icon: const Icon(Icons.play_circle_outline, size: 18),
-              label: const Text('Find videos & details on Google'),
+              label: const AppText('Find videos & details on Google'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
@@ -631,7 +634,7 @@ class _SpecsAndPrice extends StatelessWidget {
                 _SpecRow(label: label, value: value),
               ],
               if (info == null)
-                const _SpecRow(label: 'Specifications', value: null),
+                _SpecRow(label: tr('Specifications'), value: null),
             ],
           ),
         ),
@@ -648,7 +651,7 @@ class _SpecsAndPrice extends StatelessWidget {
           child: Row(
             children: [
               const Expanded(
-                child: Text(
+                child: AppText(
                   'Suggested Retail Price (SRP)',
                   style: TextStyle(
                     color: AppColors.inkSoft,
@@ -700,7 +703,7 @@ class _DetailsHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      text,
+      tr(text),
       style: const TextStyle(
         color: AppColors.ink,
         fontSize: AppType.cardTitle,
