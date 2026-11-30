@@ -205,43 +205,98 @@ void main() {
     expect(find.text('Find my location again'), findsOneWidget);
   });
 
-  testWidgets('shop maps open about 50 meters across', (tester) async {
-    for (final size in [const Size(390, 300), const Size(800, 600)]) {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
+  testWidgets('dragging the map does not move a found pin', (tester) async {
+    LatLng? saved;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  saved = await Navigator.of(context).push<LatLng>(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ShopLocationPicker(locate: () async => _shopSpot),
+                    ),
+                  );
+                },
+                child: const Text('Open picker'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open picker'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('shop-map-pin')), findsOneWidget);
+
+    // Drag the map far away: the pin stays on the shop's spot.
+    await tester.drag(
+      find.byKey(const ValueKey('shop-location-picker')),
+      const Offset(-250, 180),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('save-shop-location')));
+    await tester.pumpAndSettle();
+    expect(saved, _shopSpot);
+  });
+
+  testWidgets('without GPS the seller taps the map to place the pin', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ShopLocationPicker(
+          locate: () async => throw const LocationException(
+            'Could not find your location. Move the map to your shop instead.',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('shop-map-pin')), findsNothing);
+    FilledButton save() =>
+        tester.widget(find.byKey(const ValueKey('save-shop-location')));
+    expect(save().onPressed, isNull);
+
+    await tester.tap(find.byKey(const ValueKey('shop-location-picker')));
+    // The map waits briefly to tell a tap from a double-tap.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('shop-map-pin')), findsOneWidget);
+    expect(save().onPressed, isNotNull);
+  });
+
+  testWidgets(
+    'shop maps open at the sharpest street zoom, centred on the pin',
+    (tester) async {
       final controller = MapController();
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: ShopPinMap(
-              key: ValueKey(size),
               point: _shopSpot,
-              controller: controller,
+              controller: ShopMapController(osm: controller),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      final bounds = controller.camera.visibleBounds;
-      const distance = Distance();
-      final across = distance(
-        bounds.west == bounds.east
-            ? bounds.northWest
-            : LatLng(_shopSpot.latitude, bounds.west),
-        LatLng(_shopSpot.latitude, bounds.east),
-      );
-      final tall = distance(
-        LatLng(bounds.south, _shopSpot.longitude),
-        LatLng(bounds.north, _shopSpot.longitude),
-      );
-      // The shorter side shows about 50 m; the pin is in the middle.
-      final shorter = across < tall ? across : tall;
-      expect(shorter, inInclusiveRange(45, 60), reason: '$size');
+      expect(controller.camera.zoom, ShopMaps.shopZoom);
       expect(
         controller.camera.center.latitude,
-        closeTo(_shopSpot.latitude, 1e-5),
+        closeTo(_shopSpot.latitude, 1e-6),
       );
-    }
-    addTearDown(tester.view.reset);
-  });
+      expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+      // No satellite switch any more.
+      expect(find.text('Satellite'), findsNothing);
+
+      // Zooming in further than the sharp street map is not allowed.
+      controller.move(_shopSpot, 21);
+      await tester.pumpAndSettle();
+      expect(controller.camera.zoom, lessThanOrEqualTo(ShopMaps.maxZoom));
+    },
+  );
 }

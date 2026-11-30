@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 // Release signing key, kept out of git (android/key.properties and the
@@ -9,6 +10,25 @@ val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) {
         FileInputStream(keystorePropertiesFile).use { load(it) }
     }
+}
+
+// Values passed with --dart-define (Flutter hands them to Gradle encoded).
+// Used for the Google Maps key, so it never has to be written in the code:
+//   flutter build apk --dart-define=GOOGLE_MAPS_API_KEY=...
+val dartDefines: Map<String, String> = run {
+    val raw = project.findProperty("dart-defines") as String? ?: ""
+    val result = mutableMapOf<String, String>()
+    for (encoded in raw.split(",")) {
+        if (encoded.isBlank()) continue
+        val decoded = try {
+            String(Base64.getDecoder().decode(encoded))
+        } catch (e: IllegalArgumentException) {
+            continue
+        }
+        val parts = decoded.split("=", limit = 2)
+        if (parts.size == 2) result[parts[0]] = parts[1]
+    }
+    result
 }
 
 plugins {
@@ -41,6 +61,10 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Google Maps key for the shop maps (empty: the app uses its free
+        // OpenStreetMap map instead).
+        manifestPlaceholders["googleMapsApiKey"] =
+            dartDefines["GOOGLE_MAPS_API_KEY"] ?: ""
     }
 
     signingConfigs {

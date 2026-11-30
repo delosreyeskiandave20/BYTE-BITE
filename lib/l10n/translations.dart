@@ -1068,4 +1068,19 @@ const translations = <String, Map<String, String>>{
         'fil': 'Naka-block ang Location para sa MotoScan. Payagan ito sa settings ng app, o igalaw ang mapa papunta sa shop mo.',
         'ceb': 'Naka-block ang Location para sa MotoScan. Tugoti kini sa settings sa app, o iirog ang mapa ngadto sa imong shop.',
       },
+  'Satellite': {'fil': 'Satellite', 'ceb': 'Satellite'},
+  'Map': {'fil': 'Mapa', 'ceb': 'Mapa'},
+  'Back to the pin': {'fil': 'Bumalik sa pin', 'ceb': 'Balik sa pin'},
+  'Tap the map where your shop is to place the pin.': {
+    'fil': 'I-tap ang mapa kung nasaan ang shop mo para ilagay ang pin.',
+    'ceb': 'I-tap ang mapa kung asa ang imong shop aron ibutang ang pin.',
+  },
+  'Or tap the map where your shop is to place the pin.': {
+    'fil': 'O i-tap ang mapa kung nasaan ang shop mo para ilagay ang pin.',
+    'ceb': 'O i-tap ang mapa kung asa ang imong shop aron ibutang ang pin.',
+  },
+  'The pin stays on your shop. Drag the map to look around it.': {
+    'fil': 'Nananatili ang pin sa shop mo. I-drag ang mapa para tumingin sa paligid.',
+    'ceb': 'Magpabilin ang pin sa imong shop. I-drag ang mapa aron motan-aw sa palibot.',
+  },
 };

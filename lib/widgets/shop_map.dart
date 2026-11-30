@@ -1,18 +1,26 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 import 'package:latlong2/latlong.dart';
 
 import '../l10n/app_text.dart';
 import '../models/shop.dart';
 import '../theme/app_theme.dart';
+import 'google_maps_loader_io.dart'
+    if (dart.library.js_interop) 'google_maps_loader_web.dart';
 
-/// Maps inside MotoScan, from OpenStreetMap (free, no key). They only ever
-/// show a shop's pin: buyers' locations are never asked for or shown.
+/// Maps inside MotoScan. With a Google Maps key (passed when building:
+/// --dart-define=GOOGLE_MAPS_API_KEY=...) they are real Google Maps;
+/// without one, the free OpenStreetMap street map. Either way they only
+/// ever show a shop's pin: buyers' locations are never asked for or shown.
 abstract final class ShopMaps {
+  static const googleMapsApiKey = String.fromEnvironment('GOOGLE_MAPS_API_KEY');
+
+  /// Real Google Maps when a key was given.
+  static bool get useGoogle => googleMapsApiKey.isNotEmpty;
+
   /// Widget tests turn this off so no map pictures are downloaded.
   static bool loadTiles = true;
 
@@ -20,28 +28,150 @@ abstract final class ShopMaps {
   /// the whole Philippines.
   static const philippines = LatLng(12.8797, 121.7740);
 
-  /// How much of the area around a shop the maps show: about 50 meters
-  /// across, so the shop's own street and neighbours are clear.
-  static const viewMeters = 50.0;
+  /// The closest zoom where the street map is still sharp: every road, lane
+  /// and street name is clear. (OpenStreetMap has no more detail beyond
+  /// it; zooming further would only blur the roads.) Maps open at it and do
+  /// not zoom in further.
+  static const shopZoom = 19.0;
+  static const maxZoom = shopZoom;
+}
 
-  /// Closest zoom: OpenStreetMap draws up to 19; beyond that its pictures
-  /// are enlarged.
-  static const maxZoom = 21.0;
+/// Moves a shop map, whichever kind it is.
+class ShopMapController {
+  ShopMapController({MapController? osm}) : osm = osm ?? MapController();
 
-  /// The camera that shows [viewMeters] around [point], whatever the screen
-  /// size.
-  static CameraFit around(LatLng point, {double meters = viewMeters}) {
-    const metersPerDegree = 111320.0;
-    final half = meters / 2;
-    final dLat = half / metersPerDegree;
-    final dLng =
-        half / (metersPerDegree * math.cos(point.latitude * math.pi / 180));
-    return CameraFit.bounds(
-      bounds: LatLngBounds(
-        LatLng(point.latitude - dLat, point.longitude - dLng),
-        LatLng(point.latitude + dLat, point.longitude + dLng),
+  /// The free map's controller (also used by widget tests).
+  final MapController osm;
+  gm.GoogleMapController? _google;
+
+  void moveTo(LatLng point, {double zoom = ShopMaps.shopZoom}) {
+    final google = _google;
+    if (google != null) {
+      google.animateCamera(
+        gm.CameraUpdate.newLatLngZoom(
+          gm.LatLng(point.latitude, point.longitude),
+          zoom,
+        ),
+      );
+      return;
+    }
+    try {
+      osm.move(point, zoom);
+    } catch (_) {
+      // The map is not on screen yet.
+    }
+  }
+
+  void dispose() {
+    _google?.dispose();
+    osm.dispose();
+  }
+}
+
+/// A shop map: Google Maps when a key is set up, otherwise the free street
+/// map. Shows only [pin] (if any): never the viewer's own location.
+class ShopMapView extends StatelessWidget {
+  const ShopMapView({
+    required this.center,
+    required this.zoom,
+    this.pin,
+    this.interactive = true,
+    this.onTap,
+    this.controller,
+    super.key,
+  });
+
+  final LatLng center;
+  final double zoom;
+  final LatLng? pin;
+  final bool interactive;
+  final ValueChanged<LatLng>? onTap;
+  final ShopMapController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ShopMaps.useGoogle) return _freeMap();
+    return FutureBuilder<void>(
+      future: loadGoogleMaps(ShopMaps.googleMapsApiKey),
+      builder: (context, snapshot) {
+        // Google Maps could not load (e.g. a bad key): the free map instead.
+        if (snapshot.hasError) return _freeMap();
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const ColoredBox(color: AppColors.surfaceMuted);
+        }
+        return _googleMap();
+      },
+    );
+  }
+
+  Widget _googleMap() {
+    final pin = this.pin;
+    return gm.GoogleMap(
+      key: const ValueKey('google-shop-map'),
+      initialCameraPosition: gm.CameraPosition(
+        target: gm.LatLng(center.latitude, center.longitude),
+        zoom: zoom,
       ),
-      maxZoom: maxZoom,
+      markers: {
+        if (pin != null)
+          gm.Marker(
+            markerId: const gm.MarkerId('shop'),
+            position: gm.LatLng(pin.latitude, pin.longitude),
+            icon: gm.BitmapDescriptor.defaultMarkerWithHue(
+              gm.BitmapDescriptor.hueOrange,
+            ),
+          ),
+      },
+      // Only the shop: no "my location" dot or button, and no buttons
+      // that send people out to the Google Maps app.
+      myLocationEnabled: false,
+      myLocationButtonEnabled: false,
+      mapToolbarEnabled: false,
+      compassEnabled: interactive,
+      zoomControlsEnabled: interactive,
+      zoomGesturesEnabled: interactive,
+      scrollGesturesEnabled: interactive,
+      rotateGesturesEnabled: interactive,
+      tiltGesturesEnabled: interactive,
+      liteModeEnabled: !interactive,
+      buildingsEnabled: true,
+      onTap: onTap == null
+          ? null
+          : (point) => onTap!(LatLng(point.latitude, point.longitude)),
+      onMapCreated: (google) => controller?._google = google,
+    );
+  }
+
+  Widget _freeMap() {
+    final pin = this.pin;
+    return FlutterMap(
+      mapController: controller?.osm,
+      options: MapOptions(
+        initialCenter: center,
+        initialZoom: zoom,
+        minZoom: 4,
+        maxZoom: ShopMaps.maxZoom,
+        interactionOptions: InteractionOptions(
+          flags: interactive ? InteractiveFlag.all : InteractiveFlag.none,
+        ),
+        onTap: onTap == null ? null : (_, point) => onTap!(point),
+      ),
+      children: [
+        if (ShopMaps.loadTiles) const _OsmTiles(),
+        if (pin != null)
+          MarkerLayer(
+            markers: [
+              Marker(
+                point: pin,
+                width: 48,
+                height: 48,
+                alignment: Alignment.topCenter,
+                child: const _ShopPin(),
+              ),
+            ],
+          ),
+        const _OsmAttribution(),
+      ],
     );
   }
 }
@@ -51,7 +181,7 @@ class ShopPinMap extends StatelessWidget {
   const ShopPinMap({
     required this.point,
     this.interactive = true,
-    this.zoom = 16,
+    this.zoom = ShopMaps.shopZoom,
     this.controller,
     super.key,
   });
@@ -59,37 +189,16 @@ class ShopPinMap extends StatelessWidget {
   final LatLng point;
   final bool interactive;
   final double zoom;
-  final MapController? controller;
+  final ShopMapController? controller;
 
   @override
   Widget build(BuildContext context) {
-    return FlutterMap(
-      mapController: controller,
-      options: MapOptions(
-        initialCenter: point,
-        initialZoom: zoom,
-        initialCameraFit: ShopMaps.around(point),
-        minZoom: 4,
-        maxZoom: ShopMaps.maxZoom,
-        interactionOptions: InteractionOptions(
-          flags: interactive ? InteractiveFlag.all : InteractiveFlag.none,
-        ),
-      ),
-      children: [
-        if (ShopMaps.loadTiles) const _OsmTiles(),
-        MarkerLayer(
-          markers: [
-            Marker(
-              point: point,
-              width: 48,
-              height: 48,
-              alignment: Alignment.topCenter,
-              child: const _ShopPin(),
-            ),
-          ],
-        ),
-        const _OsmAttribution(),
-      ],
+    return ShopMapView(
+      center: point,
+      zoom: zoom,
+      pin: point,
+      interactive: interactive,
+      controller: controller,
     );
   }
 }
@@ -101,7 +210,6 @@ class _OsmTiles extends StatelessWidget {
   Widget build(BuildContext context) {
     return TileLayer(
       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      // Closer than 19, the most detailed pictures are enlarged.
       maxNativeZoom: 19,
       maxZoom: ShopMaps.maxZoom,
       userAgentPackageName: 'com.example.flutter_application_1',
@@ -264,7 +372,7 @@ class ShopMapPage extends StatefulWidget {
 }
 
 class _ShopMapPageState extends State<ShopMapPage> {
-  final _controller = MapController();
+  final _controller = ShopMapController();
 
   @override
   void dispose() {
@@ -302,8 +410,7 @@ class _ShopMapPageState extends State<ShopMapPage> {
                     tooltip: tr('Back to the shop'),
                     backgroundColor: AppColors.surface,
                     foregroundColor: AppColors.primary,
-                    onPressed: () =>
-                        _controller.fitCamera(ShopMaps.around(point)),
+                    onPressed: () => _controller.moveTo(point),
                     child: const Icon(Icons.storefront_rounded),
                   ),
                 ),
@@ -340,8 +447,11 @@ class ShopLocationPicker extends StatefulWidget {
 
 class _ShopLocationPickerState extends State<ShopLocationPicker>
     with WidgetsBindingObserver {
-  final _controller = MapController();
-  late LatLng _center = widget.initial ?? ShopMaps.philippines;
+  final _controller = ShopMapController();
+
+  /// The shop's spot. Once found (or already saved) it stays put: dragging
+  /// only moves the map around it.
+  late LatLng? _pin = widget.initial;
 
   /// True until the phone's position is found (only for a shop with no pin
   /// yet, which is located automatically).
@@ -352,8 +462,7 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // A shop with no pin yet: find where the phone is straight away, so
-    // the pin lands on the shop instead of the whole Philippines.
+    // A shop with no pin yet: find where the phone is straight away.
     if (widget.initial == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _locate());
     }
@@ -382,8 +491,8 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
     try {
       final here = await (widget.locate ?? currentPhoneLocation)();
       if (!mounted) return;
-      _controller.fitCamera(ShopMaps.around(here));
-      setState(() => _center = here);
+      setState(() => _pin = here);
+      _controller.moveTo(here);
     } on LocationException catch (error) {
       if (mounted) setState(() => _problem = error);
     } finally {
@@ -402,9 +511,16 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
     }
   }
 
+  /// Without a GPS pinpoint, the seller taps the map to place the pin.
+  void _placeByHand(LatLng point) {
+    if (_locating || _pin != null) return;
+    setState(() => _pin = point);
+  }
+
   @override
   Widget build(BuildContext context) {
     final problem = _problem;
+    final pin = _pin;
     return Scaffold(
       backgroundColor: AppColors.paper,
       appBar: AppBar(
@@ -416,33 +532,31 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
         children: [
           Expanded(
             child: Stack(
-              alignment: Alignment.center,
               children: [
-                FlutterMap(
+                ShopMapView(
                   key: const ValueKey('shop-location-picker'),
-                  mapController: _controller,
-                  options: MapOptions(
-                    initialCenter: _center,
-                    initialZoom: 5.5,
-                    initialCameraFit: widget.initial == null
-                        ? null
-                        : ShopMaps.around(widget.initial!),
-                    minZoom: 4,
-                    maxZoom: ShopMaps.maxZoom,
-                    onPositionChanged: (camera, _) => _center = camera.center,
-                  ),
-                  children: [
-                    if (ShopMaps.loadTiles) const _OsmTiles(),
-                    const _OsmAttribution(),
-                  ],
+                  controller: _controller,
+                  center: pin ?? ShopMaps.philippines,
+                  zoom: pin == null ? 5.5 : ShopMaps.shopZoom,
+                  // The pin is fixed to the shop's spot; the map moves
+                  // around it when dragged.
+                  pin: pin,
+                  onTap: _placeByHand,
                 ),
-                // The pin stays in the middle; the map moves under it.
-                const IgnorePointer(
-                  child: Padding(
-                    padding: EdgeInsets.only(bottom: 48),
-                    child: _ShopPin(),
+                if (pin != null)
+                  Positioned(
+                    right: 12,
+                    top: 12,
+                    child: FloatingActionButton.small(
+                      key: const ValueKey('back-to-pin'),
+                      heroTag: null,
+                      tooltip: tr('Back to the pin'),
+                      backgroundColor: AppColors.surface,
+                      foregroundColor: AppColors.primary,
+                      onPressed: () => _controller.moveTo(pin),
+                      child: const Icon(Icons.location_on_rounded),
+                    ),
                   ),
-                ),
                 if (_locating)
                   const Positioned.fill(
                     child: ColoredBox(
@@ -514,12 +628,27 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
                       }),
                     ),
                     const SizedBox(height: 10),
-                  ] else
+                  ],
+                  if (problem == null || pin != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: AppText(
+                        pin == null
+                            ? 'Tap the map where your shop is to place the pin.'
+                            : 'The pin stays on your shop. Drag the map to look '
+                                  'around it.',
+                        key: const ValueKey('pin-hint'),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 13,
+                        ),
+                      ),
+                    )
+                  else
                     const Padding(
                       padding: EdgeInsets.only(bottom: 10),
                       child: AppText(
-                        'The pin is where your phone is now. If it is a bit '
-                        'off, move the map until the pin is on your shop.',
+                        'Or tap the map where your shop is to place the pin.',
                         style: TextStyle(color: AppColors.muted, fontSize: 13),
                       ),
                     ),
@@ -533,9 +662,9 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     key: const ValueKey('save-shop-location'),
-                    onPressed: _locating
+                    onPressed: _locating || pin == null
                         ? null
-                        : () => Navigator.of(context).pop(_center),
+                        : () => Navigator.of(context).pop(pin),
                     icon: const Icon(Icons.check_rounded, size: 18),
                     label: const AppText('Save this location'),
                   ),
