@@ -971,4 +971,101 @@ const translations = <String, Map<String, String>>{
     'fil': 'Sabihin kung bakit ito ang rating mo (kahit 5 letra).',
     'ceb': 'Isulti kung nganong kini ang imong rating (bisan 5 ka letra).',
   },
+  'Shop location': {'fil': 'Lokasyon ng shop', 'ceb': 'Lokasyon sa shop'},
+  'View full map': {
+    'fil': 'Tingnan ang buong mapa',
+    'ceb': 'Tan-awa ang tibuok mapa',
+  },
+  'View map': {'fil': 'Tingnan sa mapa', 'ceb': 'Tan-awa sa mapa'},
+  'Copy': {'fil': 'Kopyahin', 'ceb': 'Kopyaha'},
+  'Address copied': {
+    'fil': 'Nakopya ang address',
+    'ceb': 'Nakopya ang address',
+  },
+  'Back to the shop': {'fil': 'Bumalik sa shop', 'ceb': 'Balik sa shop'},
+  'Set shop location': {
+    'fil': 'Itakda ang lokasyon ng shop',
+    'ceb': 'Ibutang ang lokasyon sa shop',
+  },
+  'Change location': {
+    'fil': 'Palitan ang lokasyon',
+    'ceb': 'Ilisan ang lokasyon',
+  },
+  'Use my current location': {
+    'fil': 'Gamitin ang kasalukuyan kong lokasyon',
+    'ceb': 'Gamita ang akong lokasyon karon',
+  },
+  'Save this location': {
+    'fil': 'I-save ang lokasyong ito',
+    'ceb': 'I-save kini nga lokasyon',
+  },
+  'Shop location saved.': {
+    'fil': 'Na-save ang lokasyon ng shop.',
+    'ceb': 'Na-save ang lokasyon sa shop.',
+  },
+  'Shop location removed.': {
+    'fil': 'Inalis ang lokasyon ng shop.',
+    'ceb': 'Gikuha ang lokasyon sa shop.',
+  },
+  'Could not save the shop location:': {
+    'fil': 'Hindi ma-save ang lokasyon ng shop:',
+    'ceb': 'Dili ma-save ang lokasyon sa shop:',
+  },
+  'Pin your shop on the map so buyers can see exactly where it is.': {
+    'fil': 'I-pin ang shop mo sa mapa para makita ng mga buyer kung saan ito eksakto.',
+    'ceb': 'I-pin ang imong shop sa mapa aron makita sa mga buyer kung asa gyud kini.',
+  },
+  'Save your shop details first, then set its location.': {
+    'fil': 'I-save muna ang detalye ng shop, saka itakda ang lokasyon.',
+    'ceb': 'I-save una ang detalye sa shop, unya ibutang ang lokasyon.',
+  },
+  'Move the map until the pin is on your shop, or tap "Use my current location" while you are inside the shop.':
+      {
+        'fil': 'Igalaw ang mapa hanggang nasa shop mo ang pin, o i-tap ang "Gamitin ang kasalukuyan kong lokasyon" habang nasa loob ka ng shop.',
+        'ceb': 'Iirog ang mapa hangtod naa sa imong shop ang pin, o i-tap ang "Gamita ang akong lokasyon karon" samtang naa ka sulod sa shop.',
+      },
+  'Turn on Location on your phone, then try again.': {
+    'fil': 'I-on ang Location sa phone mo, saka subukan ulit.',
+    'ceb': 'I-on ang Location sa imong phone, unya sulayi pag-usab.',
+  },
+  'Location permission was not allowed. Move the map to your shop instead.': {
+    'fil': 'Hindi pinayagan ang location. Igalaw na lang ang mapa papunta sa shop mo.',
+    'ceb': 'Wala gitugotan ang location. Iirog na lang ang mapa ngadto sa imong shop.',
+  },
+  'Could not find your location. Move the map to your shop instead.': {
+    'fil': 'Hindi makita ang lokasyon mo. Igalaw na lang ang mapa papunta sa shop mo.',
+    'ceb': 'Dili makita ang imong lokasyon. Iirog na lang ang mapa ngadto sa imong shop.',
+  },
+  'Finding your location…': {
+    'fil': 'Hinahanap ang lokasyon mo…',
+    'ceb': 'Gipangita ang imong lokasyon…',
+  },
+  'Stay inside your shop for the best pin.': {
+    'fil': 'Manatili sa loob ng shop para tama ang pin.',
+    'ceb': 'Pabilin sulod sa shop aron sakto ang pin.',
+  },
+  'Turn on Location': {'fil': 'I-on ang Location', 'ceb': 'I-on ang Location'},
+  'Open app settings': {
+    'fil': 'Buksan ang settings ng app',
+    'ceb': 'Ablihi ang settings sa app',
+  },
+  'Find my location again': {
+    'fil': 'Hanapin ulit ang lokasyon ko',
+    'ceb': 'Pangitaa pag-usab ang akong lokasyon',
+  },
+  'The pin is where your phone is now. If it is a bit off, move the map until the pin is on your shop.':
+      {
+        'fil': 'Nasa kinaroroonan ng phone mo ang pin. Kung medyo mali, igalaw ang mapa hanggang nasa shop mo ang pin.',
+        'ceb': 'Ang pin naa kung asa ang imong phone karon. Kung medyo sayop, iirog ang mapa hangtod naa sa imong shop ang pin.',
+      },
+  'Location is off. Turn it on so the app can pin your shop.': {
+    'fil': 'Naka-off ang Location. I-on ito para ma-pin ng app ang shop mo.',
+    'ceb':
+        'Naka-off ang Location. I-on kini aron ma-pin sa app ang imong shop.',
+  },
+  'Location is blocked for MotoScan. Allow it in the app settings, or move the map to your shop.':
+      {
+        'fil': 'Naka-block ang Location para sa MotoScan. Payagan ito sa settings ng app, o igalaw ang mapa papunta sa shop mo.',
+        'ceb': 'Naka-block ang Location para sa MotoScan. Tugoti kini sa settings sa app, o iirog ang mapa ngadto sa imong shop.',
+      },
 };

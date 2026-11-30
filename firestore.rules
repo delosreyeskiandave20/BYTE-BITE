@@ -45,7 +45,9 @@ service cloud.firestore {
           'marketplaceApproved',
           'verified',
           'lastEditedAt',
-          'bannerUrl'
+          'bannerUrl',
+          'latitude',
+          'longitude'
         ])
         && data.keys().hasAll([
           'ownerEmailHash',
@@ -79,6 +81,13 @@ service cloud.firestore {
                 '^https://(shopee\\.ph|www\\.lazada\\.com\\.ph/shop)/[A-Za-z0-9._-]+/?$'))))
         && (!('marketplaceApproved' in data) || data.marketplaceApproved is bool)
         && data.verified is bool
+        // Optional: the shop's exact spot on the map (both or neither).
+        && (('latitude' in data) == ('longitude' in data))
+        && (!('latitude' in data)
+          || (data.latitude is number
+            && data.latitude >= -90 && data.latitude <= 90
+            && data.longitude is number
+            && data.longitude >= -180 && data.longitude <= 180))
         && (!('lastEditedAt' in data)
           || (data.lastEditedAt is int
             && data.lastEditedAt >= 0

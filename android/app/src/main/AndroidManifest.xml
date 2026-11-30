@@ -6,6 +6,10 @@
     <uses-permission
         android:name="android.permission.RECORD_AUDIO"
         tools:node="remove"/>
+    <!-- Only for sellers: "Use my current location" pins their shop. Asked
+         when they tap it; buyers' locations are never used. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="MotoScan"
         android:name="${applicationName}"

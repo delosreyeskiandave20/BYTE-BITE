@@ -12,6 +12,7 @@ import 'chat_pages.dart';
 import 'shop_item_page.dart';
 import '../l10n/app_text.dart';
 import '../data/sort_az.dart';
+import '../widgets/shop_map.dart';
 
 /// Viewer-only shop browsing: a list of every shop, and a full-screen page per
 /// shop with that shop's items. Nothing here can add, edit or delete data.
@@ -326,6 +327,14 @@ class _ShopDetailPageState extends State<ShopDetailPage> {
                     ),
                   ),
                 ),
+                // Where the shop is: only its own pin, never the buyer's.
+                if (shop.hasLocation)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: ShopLocationCard(shop: shop),
+                    ),
+                  ),
                 if (items.isEmpty)
                   SliverFillRemaining(
                     hasScrollBody: false,

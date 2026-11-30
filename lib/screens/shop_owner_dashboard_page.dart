@@ -1,3 +1,4 @@
+import 'package:latlong2/latlong.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -16,6 +17,7 @@ import 'add_item_page.dart';
 import 'chat_pages.dart';
 import '../l10n/app_text.dart';
 import '../data/sort_az.dart';
+import '../widgets/shop_map.dart';
 
 /// Form validator for fields that must not be blank.
 String? _requiredField(String? value, String label) {
@@ -31,6 +33,7 @@ class ShopOwnerDashboardPage extends StatefulWidget {
     this.pickPhotos,
     this.imageForUrl,
     this.specRows,
+    this.locate,
     super.key,
   });
 
@@ -43,6 +46,10 @@ class ShopOwnerDashboardPage extends StatefulWidget {
   final ItemPhotoPicker? pickPhotos;
   final UrlImageBuilder? imageForUrl;
   final List<ItemSpecRow>? specRows;
+
+  /// Finds the phone's position for "Use my current location"; swappable
+  /// for tests.
+  final Future<LatLng> Function()? locate;
 
   @override
   State<ShopOwnerDashboardPage> createState() => _ShopOwnerDashboardPageState();
@@ -619,6 +626,13 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
                   ownerEmail: widget.ownerEmail,
                   pickPhotos: widget.pickPhotos,
                   describeError: _describeError,
+                ),
+                const SizedBox(height: 16),
+                _ShopLocationEditor(
+                  store: widget.store,
+                  ownerEmail: widget.ownerEmail,
+                  describeError: _describeError,
+                  locate: widget.locate,
                 ),
                 const SizedBox(height: 16),
                 Form(
@@ -1627,6 +1641,167 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
               ),
               const SizedBox(height: 10),
               actions,
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// "Shop location": the shop's exact pin, so buyers can see where it is.
+/// Saved straight away, separately from the shop details form. Only the
+/// shop's location is stored.
+class _ShopLocationEditor extends StatefulWidget {
+  const _ShopLocationEditor({
+    required this.store,
+    required this.ownerEmail,
+    required this.describeError,
+    this.locate,
+  });
+
+  final ShopStore store;
+  final String ownerEmail;
+  final String Function(Object error) describeError;
+  final Future<LatLng> Function()? locate;
+
+  @override
+  State<_ShopLocationEditor> createState() => _ShopLocationEditorState();
+}
+
+class _ShopLocationEditorState extends State<_ShopLocationEditor> {
+  bool _busy = false;
+
+  Future<void> _pick(Shop shop) async {
+    final picked = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(
+        builder: (_) => ShopLocationPicker(
+          initial: shop.hasLocation
+              ? LatLng(shop.latitude!, shop.longitude!)
+              : null,
+          locate: widget.locate,
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _save(picked);
+  }
+
+  Future<void> _save(LatLng? point) async {
+    setState(() => _busy = true);
+    try {
+      await widget.store.setShopLocation(
+        ownerEmail: widget.ownerEmail,
+        latitude: point?.latitude,
+        longitude: point?.longitude,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: AppText(
+              point == null ? 'Shop location removed.' : 'Shop location saved.',
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${tr('Could not save the shop location:')} '
+              '${widget.describeError(error)}',
+            ),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.store,
+      builder: (context, _) {
+        final shop = widget.store.shopForOwner(widget.ownerEmail);
+        return Container(
+          key: const ValueKey('shop-location-editor'),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AppText(
+                'Shop location',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 4),
+              const AppText(
+                'Pin your shop on the map so buyers can see exactly where it '
+                'is.',
+                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 10),
+              if (shop == null)
+                const AppText(
+                  'Save your shop details first, then set its location.',
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                )
+              else ...[
+                if (shop.hasLocation) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      height: 140,
+                      child: ShopPinMap(
+                        key: const ValueKey('shop-location-preview'),
+                        point: LatLng(shop.latitude!, shop.longitude!),
+                        interactive: false,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        key: const ValueKey('set-shop-location'),
+                        onPressed: _busy ? null : () => _pick(shop),
+                        icon: _busy
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.location_on_outlined, size: 18),
+                        label: AppText(
+                          shop.hasLocation
+                              ? 'Change location'
+                              : 'Set shop location',
+                        ),
+                      ),
+                    ),
+                    if (shop.hasLocation) ...[
+                      const SizedBox(width: 8),
+                      TextButton(
+                        key: const ValueKey('remove-shop-location'),
+                        onPressed: _busy ? null : () => _save(null),
+                        child: const AppText('Remove'),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             ],
           ),
         );

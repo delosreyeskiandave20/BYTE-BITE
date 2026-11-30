@@ -17,6 +17,7 @@ import 'shop_browse_pages.dart';
 import 'shop_item_page.dart';
 import '../l10n/app_text.dart';
 import '../data/sort_az.dart';
+import '../widgets/shop_map.dart';
 
 /// Pseudo-category that shows every product in a shop.
 const _allCategories = 'All';
@@ -988,6 +989,38 @@ class _ShopCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       RatingBadge(shopId: shop.id, shopName: shop.name),
+                      if (shop.hasLocation)
+                        InkWell(
+                          key: ValueKey('view-map-${shop.id}'),
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ShopMapPage(shop: shop),
+                            ),
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.map_outlined,
+                                  size: 15,
+                                  color: AppColors.primary,
+                                ),
+                                SizedBox(width: 4),
+                                AppText(
+                                  'View map',
+                                  style: TextStyle(
+                                    color: AppColors.primary,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),

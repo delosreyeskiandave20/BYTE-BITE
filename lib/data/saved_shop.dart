@@ -178,6 +178,8 @@ class SavedShopStore extends ChangeNotifier {
     'id': shop.id,
     'bannerUrl': shop.bannerUrl,
     'marketplaceApproved': shop.marketplaceApproved,
+    if (shop.hasLocation) 'latitude': shop.latitude,
+    if (shop.hasLocation) 'longitude': shop.longitude,
     'products': [for (final product in shop.products) product.toMap()],
   };
 
@@ -197,6 +199,8 @@ class SavedShopStore extends ChangeNotifier {
       isVerified: data['verified'] as bool? ?? true,
       lastEditedAt: (data['lastEditedAt'] as num?)?.toInt(),
       bannerUrl: data['bannerUrl'] as String? ?? '',
+      latitude: (data['latitude'] as num?)?.toDouble(),
+      longitude: (data['longitude'] as num?)?.toDouble(),
       products: [
         for (final item in (data['products'] as List<dynamic>? ?? const []))
           if (item is Map<String, dynamic>) ShopProduct.fromMap('', item),

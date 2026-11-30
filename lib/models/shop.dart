@@ -210,6 +210,8 @@ class Shop {
     this.isVerified = false,
     this.lastEditedAt,
     this.bannerUrl = '',
+    this.latitude,
+    this.longitude,
   });
 
   /// Firestore document ID. This is the owner's Firebase Auth UID in cloud
@@ -245,6 +247,13 @@ class Shop {
   /// from the dashboard (or set in the Firebase console). Only http(s) URLs
   /// are shown.
   final String bannerUrl;
+
+  /// The shop's exact spot on the map, set by the owner. Only the shop's
+  /// location is stored; buyers' locations never are.
+  final double? latitude;
+  final double? longitude;
+
+  bool get hasLocation => latitude != null && longitude != null;
 
   bool get hasBanner {
     final uri = Uri.tryParse(bannerUrl.trim());
@@ -285,6 +294,9 @@ class Shop {
     bool? isVerified,
     int? lastEditedAt,
     String? bannerUrl,
+    double? latitude,
+    double? longitude,
+    bool clearLocation = false,
   }) {
     return Shop(
       id: id,
@@ -300,6 +312,8 @@ class Shop {
       isVerified: isVerified ?? this.isVerified,
       lastEditedAt: lastEditedAt ?? this.lastEditedAt,
       bannerUrl: bannerUrl ?? this.bannerUrl,
+      latitude: clearLocation ? null : latitude ?? this.latitude,
+      longitude: clearLocation ? null : longitude ?? this.longitude,
     );
   }
 
@@ -334,6 +348,8 @@ class Shop {
       isVerified: data['verified'] as bool? ?? false,
       lastEditedAt: (data['lastEditedAt'] as num?)?.toInt(),
       bannerUrl: data['bannerUrl'] as String? ?? '',
+      latitude: (data['latitude'] as num?)?.toDouble(),
+      longitude: (data['longitude'] as num?)?.toDouble(),
     );
   }
 }

@@ -595,6 +595,9 @@ class ShopStore extends ChangeNotifier {
       lastEditedAt: DateTime.now().millisecondsSinceEpoch,
       // Saved separately by [setShopBanner]; kept as it is here.
       bannerUrl: existing?.bannerUrl ?? '',
+      // Saved separately by [setShopLocation]; kept as it is here.
+      latitude: existing?.latitude,
+      longitude: existing?.longitude,
     );
 
     if (firestore == null) {
@@ -644,6 +647,47 @@ class ShopStore extends ChangeNotifier {
         firestore,
         shop.id,
       ).update({'bannerUrl': url, 'lastEditedAt': editedAt}),
+    );
+    _shopDocuments[shop.id] = updated;
+    _rebuildShops();
+  }
+
+  /// Sets (or, with nulls, removes) the shop's exact spot on the map. Only
+  /// the shop's location is saved.
+  Future<void> setShopLocation({
+    required String ownerEmail,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final shop = _requireOwnerShop(ownerEmail);
+    final clear = latitude == null || longitude == null;
+    if (!clear &&
+        (latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180)) {
+      throw ArgumentError('That location is not valid.');
+    }
+    final editedAt = DateTime.now().millisecondsSinceEpoch;
+    final updated = clear
+        ? shop.copyWith(clearLocation: true, lastEditedAt: editedAt)
+        : shop.copyWith(
+            latitude: latitude,
+            longitude: longitude,
+            lastEditedAt: editedAt,
+          );
+
+    final firestore = _firestore;
+    if (firestore == null) {
+      _replaceShop(updated);
+      return;
+    }
+    await _commit(
+      _shopRef(firestore, shop.id).update({
+        'latitude': clear ? FieldValue.delete() : latitude,
+        'longitude': clear ? FieldValue.delete() : longitude,
+        'lastEditedAt': editedAt,
+      }),
     );
     _shopDocuments[shop.id] = updated;
     _rebuildShops();
