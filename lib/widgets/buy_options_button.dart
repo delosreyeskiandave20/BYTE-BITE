@@ -9,6 +9,8 @@ import '../data/shop_store.dart';
 import '../screens/shop_page.dart';
 import '../theme/app_theme.dart';
 import 'marketplace_logo.dart';
+import 'offline_widgets.dart';
+import '../l10n/app_text.dart';
 
 class BuyOptionsButton extends StatelessWidget {
   const BuyOptionsButton({
@@ -24,17 +26,20 @@ class BuyOptionsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton.icon(
-      key: ValueKey('buy-$productQuery'),
-      onPressed: () => _showOptions(context),
-      icon: const Icon(Icons.shopping_bag_outlined, size: 17),
-      label: const Text('Buy'),
-      style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+    // Buying goes through the online shop, so offline mode hides the button.
+    return OnlineFeature(
+      child: FilledButton.icon(
+        key: ValueKey('buy-$productQuery'),
+        onPressed: () => _showOptions(context),
+        icon: const Icon(Icons.shopping_bag_outlined, size: 17),
+        label: const AppText('Buy'),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+        ),
       ),
     );
   }
@@ -113,7 +118,7 @@ class _BuyOptionsDialogState extends State<_BuyOptionsDialog> {
               ? _marketplaceChoices(context)
               : ListView(
                   children: [
-                    const Text(
+                    const AppText(
                       'Available at these local shops:',
                       style: TextStyle(color: AppColors.muted),
                     ),
@@ -160,7 +165,7 @@ class _BuyOptionsDialogState extends State<_BuyOptionsDialog> {
                                 alignment: Alignment.centerRight,
                                 child: TextButton(
                                   onPressed: () => _close(shop),
-                                  child: const Text('View shop'),
+                                  child: const AppText('View shop'),
                                 ),
                               ),
                             ],
@@ -171,7 +176,7 @@ class _BuyOptionsDialogState extends State<_BuyOptionsDialog> {
                   ],
                 ),
         ),
-        actions: [TextButton(onPressed: _close, child: const Text('Close'))],
+        actions: [TextButton(onPressed: _close, child: const AppText('Close'))],
       ),
     );
   }
@@ -181,7 +186,7 @@ class _BuyOptionsDialogState extends State<_BuyOptionsDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('No local shop has this item in stock.'),
+        const AppText('No local shop has this item in stock.'),
         const SizedBox(height: 12),
         MarketplaceLogoButton(
           marketplace: Marketplaces.shopee,

@@ -32,3 +32,47 @@ jobs:
 
       - name: Test
         run: flutter test --reporter expanded
+
+  deploy-web:
+    # Every push to main that passes the checks above updates
+    # https://motoscan-one.vercel.app automatically.
+    name: Deploy web to Vercel
+    needs: analyze-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: vercel-production
+      cancel-in-progress: true
+    env:
+      # Repository secrets: Settings > Secrets and variables > Actions.
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check the Vercel secrets are set
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::Add VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID as repository secrets to enable automatic deploys."
+            exit 1
+          fi
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build web app
+        run: flutter build web --release
+
+      - name: Deploy to Vercel (production)
+        working-directory: build/web
+        run: npx --yes vercel@68 deploy --prod --yes --token "$VERCEL_TOKEN"

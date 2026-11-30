@@ -5,6 +5,7 @@ import 'package:flutter_application_1/data/shop_store.dart';
 import 'package:flutter_application_1/screens/shop_page.dart';
 
 import 'fake_owner_auth.dart';
+import 'shop_tab_helpers.dart';
 
 Future<ShopStore> _marketplaceStore() async {
   final store = ShopStore(ownerAuth: FakeOwnerAuth());
@@ -87,6 +88,7 @@ void main() {
     addTearDown(store.dispose);
 
     await _pumpShop(tester, store);
+    await pickShopOnTab(tester, store.shopForOwner('new@example.com')!.id);
     // The shop name is also a "Visit a shop" chip, so scroll to its card.
     await tester.scrollUntilVisible(
       find.text('No products listed yet.'),

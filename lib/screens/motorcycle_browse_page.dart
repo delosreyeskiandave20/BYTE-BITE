@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/vehicle_variant_carousel.dart';
+import '../l10n/app_text.dart';
 
 class MotorcycleBrowsePage extends StatelessWidget {
   const MotorcycleBrowsePage({super.key});
@@ -12,11 +13,11 @@ class MotorcycleBrowsePage extends StatelessWidget {
       backgroundColor: AppColors.paper,
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back to home',
+          tooltip: tr('Back to home'),
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_back),
         ),
-        title: const Text('Motorcycle gallery'),
+        title: const AppText('Motorcycle gallery'),
       ),
       body: SafeArea(
         child: Align(

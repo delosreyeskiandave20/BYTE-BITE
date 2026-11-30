@@ -4,6 +4,7 @@ import '../data/item_parts.dart';
 import '../data/price_format.dart';
 import '../models/shop.dart';
 import '../theme/app_theme.dart';
+import '../l10n/app_text.dart';
 
 /// "Fits: NMAX 155, Aerox 155 +3 more", or "Fits: All motorcycles".
 String? fitsLine(ShopProduct product, {int show = 2}) {
@@ -29,7 +30,7 @@ class PhotoUnavailable extends StatelessWidget {
         children: [
           Icon(Icons.image_not_supported_outlined, color: AppColors.faint),
           SizedBox(height: 6),
-          Text(
+          AppText(
             'Photo unavailable',
             style: TextStyle(
               color: AppColors.muted,

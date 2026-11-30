@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_text.dart';
+
 /// Wraps a thumbnail so tapping it opens the photo full screen, where it
 /// can be pinched or double-tapped to zoom.
 class ZoomableImage extends StatelessWidget {
@@ -135,7 +137,7 @@ class _ImageViewerState extends State<_ImageViewer> {
         foregroundColor: Colors.white,
         title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         leading: IconButton(
-          tooltip: 'Close zoomed image',
+          tooltip: tr('Close zoomed image'),
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.close),
         ),
@@ -167,7 +169,7 @@ class _ImageViewerState extends State<_ImageViewer> {
       bottomNavigationBar: const SafeArea(
         child: Padding(
           padding: EdgeInsets.all(12),
-          child: Text(
+          child: AppText(
             'Pinch or double-tap to zoom',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white70, fontSize: 12),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../l10n/app_text.dart';
 
 /// Compact Home card that sends riders to the motorcycle picker.
 ///
@@ -54,7 +55,7 @@ class VehicleLookupCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  const AppText(
                     'Explore motorcycles',
                     style: TextStyle(
                       color: Colors.white,
@@ -64,7 +65,7 @@ class VehicleLookupCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  const Text(
+                  const AppText(
                     'Browse brands, models and variants with photos and videos.',
                     style: TextStyle(
                       color: Color(0xD9FFFFFF),
@@ -76,7 +77,7 @@ class VehicleLookupCard extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onViewMotorcycles,
                     icon: const Icon(Icons.two_wheeler, size: 18),
-                    label: const Text('View motorcycles'),
+                    label: const AppText('View motorcycles'),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.orange,
                       foregroundColor: AppColors.ink,

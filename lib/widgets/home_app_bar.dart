@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 import 'motoscan_wordmark.dart';
 
@@ -10,7 +11,14 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    LanguageScope.watch(context);
     final isCompact = MediaQuery.sizeOf(context).width < 380;
+    final buttonStyle = IconButton.styleFrom(
+      backgroundColor: AppColors.surface,
+      foregroundColor: AppColors.ink,
+      side: const BorderSide(color: AppColors.line),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    );
 
     return AppBar(
       titleSpacing: isCompact ? 12 : 20,
@@ -22,19 +30,20 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
+        IconButton(
+          key: const ValueKey('language-button'),
+          tooltip: tr('Language'),
+          onPressed: () => showLanguagePicker(context),
+          style: buttonStyle,
+          icon: const Icon(Icons.translate_rounded),
+        ),
+        const SizedBox(width: 8),
         Padding(
           padding: EdgeInsets.only(right: isCompact ? 8 : 16),
           child: IconButton(
-            tooltip: 'Search parts',
+            tooltip: tr('Search parts'),
             onPressed: onSearch,
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.surface,
-              foregroundColor: AppColors.ink,
-              side: const BorderSide(color: AppColors.line),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
+            style: buttonStyle,
             icon: const Icon(Icons.search),
           ),
         ),
@@ -44,4 +53,55 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => const Size.fromHeight(64);
+}
+
+/// English / Filipino / Cebuano picker. The choice is remembered.
+Future<void> showLanguagePicker(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetContext) => ListenableBuilder(
+      listenable: appLanguage,
+      builder: (context, _) => SafeArea(
+        child: Column(
+          key: const ValueKey('language-picker'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text(
+                tr('Choose a language'),
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                tr('Part names stay in English, as shops use them.'),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+            ),
+            for (final language in AppLanguage.values)
+              ListTile(
+                key: ValueKey('language-${language.code}'),
+                title: Text(language.label),
+                trailing: language == appLanguage.language
+                    ? const Icon(Icons.check_rounded, color: AppColors.primary)
+                    : null,
+                onTap: () {
+                  appLanguage.choose(language);
+                  Navigator.of(sheetContext).pop();
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    ),
+  );
 }

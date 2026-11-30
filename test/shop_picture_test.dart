@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_owner_auth.dart';
+import 'shop_tab_helpers.dart';
 
 class _FakePhotoStorage implements ProductPhotoStorage {
   int count = 0;
@@ -125,6 +126,7 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(home: ShopPage(store: store)));
     await tester.pumpAndSettle();
+    await pickShopOnTab(tester, shop.id);
     // No picture yet: the storefront icon.
     expect(find.byKey(ValueKey('shop-avatar-${shop.id}')), findsNothing);
 

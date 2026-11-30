@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/motorcycle_specs.dart';
 import '../theme/app_theme.dart';
 import '../widgets/zoomable_image.dart';
+import '../l10n/app_text.dart';
 
 /// Lets a rider pick a motorcycle and see its tire, battery, plug and oil
 /// sizes at a glance, with a photo of the chosen item.
@@ -33,11 +34,11 @@ class _MotorcycleSpecsPageState extends State<MotorcycleSpecsPage> {
       backgroundColor: AppColors.paper,
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Back to home',
+          tooltip: tr('Back to home'),
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_back),
         ),
-        title: const Text('Sizes'),
+        title: const AppText('Sizes'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
@@ -78,7 +79,7 @@ class _MotorcycleSpecsPageState extends State<MotorcycleSpecsPage> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Text(
+                const AppText(
                   'Tap a size to see a photo.',
                   style: TextStyle(
                     color: AppColors.muted,
@@ -130,7 +131,7 @@ class _Label extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Text(
-        text.toUpperCase(),
+        tr(text).toUpperCase(),
         style: const TextStyle(
           color: AppColors.muted,
           fontSize: AppType.micro,
@@ -335,7 +336,7 @@ class _SpecResult extends StatelessWidget {
                   Icon(_iconFor(item), color: AppColors.faint),
                   const SizedBox(width: AppSpacing.md),
                   const Expanded(
-                    child: Text(
+                    child: AppText(
                       "Not listed for this motorcycle yet. Check the owner's "
                       'manual or ask a shop.',
                       style: TextStyle(

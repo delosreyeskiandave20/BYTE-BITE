@@ -10,6 +10,7 @@ import '../data/product_photo_storage.dart';
 import '../models/shop.dart' show FitSpec;
 import '../theme/app_theme.dart';
 import '../widgets/motorcycle_checklist.dart';
+import '../l10n/app_text.dart';
 
 /// Most photos (uploads and links together) a seller can add to one item.
 const maxItemPhotos = 8;
@@ -299,12 +300,12 @@ class _AddItemPageState extends State<AddItemPage> {
               TextButton(
                 key: const ValueKey('did-you-mean-no'),
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('No, keep mine'),
+                child: const AppText('No, keep mine'),
               ),
               FilledButton(
                 key: const ValueKey('did-you-mean-yes'),
                 onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Yes, use it'),
+                child: const AppText('Yes, use it'),
               ),
             ],
           ),
@@ -342,12 +343,12 @@ class _AddItemPageState extends State<AddItemPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
+              title: const AppText('Take a photo'),
               onTap: () => Navigator.of(context).pop(ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
+              title: const AppText('Choose from gallery'),
               onTap: () => Navigator.of(context).pop(ImageSource.gallery),
             ),
           ],
@@ -561,7 +562,7 @@ class _AddItemPageState extends State<AddItemPage> {
             onPressed: _back,
             icon: Icon(_step == 0 ? Icons.close : Icons.arrow_back),
           ),
-          title: const Text('Add Item'),
+          title: const AppText('Add Item'),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(44),
             child: _StepBar(step: _step),
@@ -653,7 +654,7 @@ class _AddItemPageState extends State<AddItemPage> {
               if (shown.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
+                  child: AppText(
                     'No part matches your search.',
                     style: TextStyle(color: AppColors.muted),
                   ),
@@ -674,7 +675,7 @@ class _AddItemPageState extends State<AddItemPage> {
                     _listedPart = null;
                   }),
                   icon: const Icon(Icons.edit_outlined),
-                  label: const Text("Can't find your part? Type it here"),
+                  label: const AppText("Can't find your part? Type it here"),
                 )
               else
                 Container(
@@ -714,7 +715,7 @@ class _AddItemPageState extends State<AddItemPage> {
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(50),
               ),
-              child: const Text('Proceed to Adding'),
+              child: const AppText('Proceed to Adding'),
             ),
           ),
         ),
@@ -793,8 +794,8 @@ class _AddItemPageState extends State<AddItemPage> {
             key: const ValueKey('add-item-brand'),
             controller: _brand,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Brand',
+            decoration: InputDecoration(
+              labelText: tr('Brand'),
               hintText: 'e.g. NGK, Yamaha, Koso',
               border: OutlineInputBorder(),
             ),
@@ -850,8 +851,8 @@ class _AddItemPageState extends State<AddItemPage> {
             controller: _description,
             maxLines: 4,
             maxLength: 1000,
-            decoration: const InputDecoration(
-              labelText: 'Information',
+            decoration: InputDecoration(
+              labelText: tr('Information'),
               hintText:
                   'Tell buyers about the item: size, color, any defects, '
                   "what's included.",
@@ -877,7 +878,7 @@ class _AddItemPageState extends State<AddItemPage> {
                   : AppColors.lineStrong,
               foregroundColor: _isComplete ? Colors.white : AppColors.muted,
             ),
-            child: const Text(
+            child: const AppText(
               'Post Item',
               style: TextStyle(fontWeight: FontWeight.w900),
             ),
@@ -909,14 +910,14 @@ class _AddItemPageState extends State<AddItemPage> {
             const Padding(
               padding: EdgeInsets.only(right: 4),
               child: Chip(
-                label: Text('Custom'),
+                label: AppText('Custom'),
                 visualDensity: VisualDensity.compact,
               ),
             ),
           TextButton(
             key: const ValueKey('add-item-change'),
             onPressed: () => setState(() => _step = 0),
-            child: const Text('Change'),
+            child: const AppText('Change'),
           ),
         ],
       ),
@@ -965,11 +966,11 @@ class _AddItemPageState extends State<AddItemPage> {
                             size: 30,
                           ),
                           SizedBox(height: 6),
-                          Text(
+                          AppText(
                             'Add photos',
                             style: TextStyle(fontWeight: FontWeight.w800),
                           ),
-                          Text(
+                          AppText(
                             'Camera or gallery · JPG, PNG, WEBP · 10 MB max',
                             style: TextStyle(
                               color: AppColors.muted,
@@ -1064,7 +1065,7 @@ class _AddItemPageState extends State<AddItemPage> {
                 _url.clear();
               }),
               icon: const Icon(Icons.add_a_photo_outlined),
-              label: const Text('Upload photos instead'),
+              label: const AppText('Upload photos instead'),
             ),
           ),
         if (!full && _urlOpen) ...[
@@ -1080,7 +1081,7 @@ class _AddItemPageState extends State<AddItemPage> {
                   autocorrect: false,
                   enabled: !_checkingUrl,
                   decoration: InputDecoration(
-                    labelText: 'Image URL',
+                    labelText: tr('Image URL'),
                     hintText: 'https://example.com/photo.jpg',
                     errorText: _urlError,
                     errorMaxLines: 3,
@@ -1101,7 +1102,7 @@ class _AddItemPageState extends State<AddItemPage> {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Add'),
+                      : const AppText('Add'),
                 ),
               ),
             ],
@@ -1390,7 +1391,7 @@ class _AddMoreTile extends StatelessWidget {
             children: [
               Icon(Icons.add_a_photo_outlined, color: AppColors.primary),
               SizedBox(height: 6),
-              Text(
+              AppText(
                 'Add',
                 style: TextStyle(
                   color: AppColors.primary,
@@ -1452,7 +1453,7 @@ class _PhotoTile extends StatelessWidget {
                   color: AppColors.ink,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
+                child: const AppText(
                   'Cover',
                   style: TextStyle(
                     color: Colors.white,
@@ -1467,7 +1468,7 @@ class _PhotoTile extends StatelessWidget {
               left: 2,
               bottom: 2,
               child: IconButton.filled(
-                tooltip: 'Set as cover',
+                tooltip: tr('Set as cover'),
                 iconSize: 14,
                 visualDensity: VisualDensity.compact,
                 style: IconButton.styleFrom(
@@ -1482,7 +1483,7 @@ class _PhotoTile extends StatelessWidget {
             right: 2,
             top: 2,
             child: IconButton.filled(
-              tooltip: 'Remove photo',
+              tooltip: tr('Remove photo'),
               iconSize: 14,
               visualDensity: VisualDensity.compact,
               style: IconButton.styleFrom(

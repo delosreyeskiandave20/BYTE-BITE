@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/motoscan_wordmark.dart';
+import '../l10n/app_text.dart';
 
 /// Full-screen front page shown when the app launches.
 ///
@@ -135,7 +136,7 @@ class _CenterLogo extends StatelessWidget {
             _rule(),
             const SizedBox(width: AppSpacing.sm),
             const Flexible(
-              child: Text(
+              child: AppText(
                 'MOTORCYCLE PARTS FINDER',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -174,7 +175,7 @@ class _WelcomeActions extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
+        const AppText(
           'Find parts that fit your motorcycle, check sizes and shop '
           'from local stores.',
           textAlign: TextAlign.center,
@@ -185,14 +186,14 @@ class _WelcomeActions extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        const Wrap(
+        Wrap(
           alignment: WrapAlignment.center,
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: [
-            _FeatureChip(icon: Icons.build_circle_outlined, label: 'Parts'),
-            _FeatureChip(icon: Icons.tire_repair, label: 'Sizes'),
-            _FeatureChip(icon: Icons.storefront_outlined, label: 'Shops'),
+            _FeatureChip(icon: Icons.build_circle_outlined, label: tr('Parts')),
+            _FeatureChip(icon: Icons.tire_repair, label: tr('Sizes')),
+            _FeatureChip(icon: Icons.storefront_outlined, label: tr('Shops')),
           ],
         ),
         const SizedBox(height: AppSpacing.xxl),
@@ -214,7 +215,7 @@ class _WelcomeActions extends StatelessWidget {
               onPressed: onGetStarted,
               icon: const Icon(Icons.arrow_forward_rounded, size: 20),
               iconAlignment: IconAlignment.end,
-              label: const Text('Get started'),
+              label: const AppText('Get started'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.orange,
                 foregroundColor: AppColors.ink,

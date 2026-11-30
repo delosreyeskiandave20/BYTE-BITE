@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_owner_auth.dart';
+import 'shop_tab_helpers.dart';
 
 Future<ShopStore> _twoShops() async {
   final store = ShopStore(ownerAuth: FakeOwnerAuth());
@@ -205,6 +206,7 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(home: ShopPage(store: store)));
     await tester.pumpAndSettle();
+    await pickShopOnTab(tester, north.id);
 
     await tester.tap(find.byKey(ValueKey('visit-button-${north.id}')));
     await tester.pumpAndSettle();
@@ -216,5 +218,66 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('shop-see-all')));
     await tester.pumpAndSettle();
     expect(find.byType(ShopListPage), findsOneWidget);
+  });
+
+  testWidgets('the Shop tab lists one shop at a time, picked by its chip', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = await _twoShops();
+    addTearDown(store.dispose);
+    final north = _shop(store, 'North Moto');
+    final south = _shop(store, 'South Moto');
+    await tester.pumpWidget(MaterialApp(home: ShopPage(store: store)));
+    await tester.pumpAndSettle();
+    // Only one shop card at a time.
+    expect(find.byKey(const ValueKey('shop-content')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>).value.startsWith('shop-card-'),
+      ),
+      findsOneWidget,
+    );
+
+    await pickShopOnTab(tester, north.id);
+    expect(find.byKey(ValueKey('shop-card-${north.id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('shop-card-${south.id}')), findsNothing);
+
+    await pickShopOnTab(tester, south.id);
+    expect(find.byKey(ValueKey('shop-card-${south.id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('shop-card-${north.id}')), findsNothing);
+    // Picking a shop keeps the user on the tab.
+    expect(find.byType(ShopDetailPage), findsNothing);
+  });
+
+  testWidgets('the shop chips stay on screen while scrolling the items', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = await _twoShops();
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(MaterialApp(home: ShopPage(store: store)));
+    await tester.pumpAndSettle();
+    final chip = find.byKey(const ValueKey('shop-see-all'));
+    expect(chip.hitTestable(), findsOneWidget);
+
+    await tester.drag(
+      find.byKey(const ValueKey('shop-content')),
+      const Offset(0, -1500),
+    );
+    await tester.pumpAndSettle();
+    // The search box scrolled away, but the shop chips are still there.
+    expect(find.byType(TextField).hitTestable(), findsNothing);
+    expect(chip.hitTestable(), findsOneWidget);
+    final top = tester.getTopLeft(chip).dy;
+    expect(top, greaterThanOrEqualTo(0));
+    expect(top, lessThan(150));
   });
 }

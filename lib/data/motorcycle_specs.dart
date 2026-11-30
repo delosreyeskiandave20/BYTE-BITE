@@ -93,7 +93,7 @@ const _cvt = 'Belt (CVT), no chain';
 const motorcycleSpecs = [
   MotorcycleSpec(
     name: 'Honda Click 125i',
-    imageAsset: '${_bikes}honda_click125_standard.png',
+    imageAsset: '${_bikes}honda_click125_standard.webp',
     frontTire: '80/90-14',
     rearTire: '90/90-14',
     battery: '12V 5Ah',
@@ -104,7 +104,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Honda Click 160',
-    imageAsset: '${_bikes}honda_click160_standard.png',
+    imageAsset: '${_bikes}honda_click160_standard.webp',
     frontTire: '100/80-14',
     rearTire: '120/70-14',
     battery: '12V 5Ah',
@@ -114,14 +114,14 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Honda BeAT',
-    imageAsset: '${_bikes}honda_beat_playful.png',
+    imageAsset: '${_bikes}honda_beat_playful.webp',
     frontTire: '80/90-14',
     rearTire: '90/90-14',
     chainSprockets: _cvt,
   ),
   MotorcycleSpec(
     name: 'Honda PCX160',
-    imageAsset: '${_bikes}honda_pcx160_standard.png',
+    imageAsset: '${_bikes}honda_pcx160_standard.webp',
     frontTire: '110/70-14',
     rearTire: '130/70-13',
     battery: '12V 5Ah',
@@ -131,35 +131,35 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Honda ADV160',
-    imageAsset: '${_bikes}honda_adv160_abs.png',
+    imageAsset: '${_bikes}honda_adv160_abs.webp',
     frontTire: '110/80-14',
     rearTire: '130/70-13',
     chainSprockets: _cvt,
   ),
   MotorcycleSpec(
     name: 'Honda TMX125 Alpha',
-    imageAsset: '${_bikes}honda_tmx125_alpha.png',
+    imageAsset: '${_bikes}honda_tmx125_alpha.webp',
     frontTire: '2.50-18',
     rearTire: '2.75-18',
     chainSprockets: 'Rear sprocket 38T',
   ),
   MotorcycleSpec(
     name: 'Honda XRM125 Motard',
-    imageAsset: '${_bikes}honda_xrm125_motard.png',
+    imageAsset: '${_bikes}honda_xrm125_motard.webp',
     frontTire: '70/90-17',
     rearTire: '80/90-17',
     engineOil: '0.9 L',
   ),
   MotorcycleSpec(
     name: 'Honda XRM125 DS / DSX',
-    imageAsset: '${_bikes}honda_xrm125_dsx.png',
+    imageAsset: '${_bikes}honda_xrm125_dsx.webp',
     frontTire: '2.50-17',
     rearTire: '2.50-17',
     battery: '12V 3Ah',
   ),
   MotorcycleSpec(
     name: 'Yamaha NMAX 155',
-    imageAsset: '${_bikes}yamaha_nmax_standard.png',
+    imageAsset: '${_bikes}yamaha_nmax_standard.webp',
     frontTire: '110/70-13',
     rearTire: '130/70-13',
     battery: 'YTZ6V / YTZ7V',
@@ -170,7 +170,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Yamaha Aerox 155',
-    imageAsset: '${_bikes}yamaha_aerox_standard.png',
+    imageAsset: '${_bikes}yamaha_aerox_standard.webp',
     frontTire: '110/80-14',
     rearTire: '140/70-14',
     battery: 'YTZ7V',
@@ -180,7 +180,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Yamaha Mio i 125',
-    imageAsset: '${_bikes}yamaha_mio_i125_standard.png',
+    imageAsset: '${_bikes}yamaha_mio_i125_standard.webp',
     frontTire: '70/90-14',
     rearTire: '80/90-14',
     engineOil: '0.84 L',
@@ -188,7 +188,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Yamaha Sniper 155',
-    imageAsset: '${_bikes}yamaha_sniper155_standard.png',
+    imageAsset: '${_bikes}yamaha_sniper155_standard.webp',
     frontTire: '90/80-17',
     rearTire: '120/70-17',
     battery: 'GTZ5S',
@@ -197,7 +197,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Suzuki Raider R150 Fi',
-    imageAsset: '${_bikes}suzuki_raider_r150_standard.png',
+    imageAsset: '${_bikes}suzuki_raider_r150_standard.webp',
     frontTire: '70/90-17',
     rearTire: '80/90-17',
     battery: 'YTX7L-BS',
@@ -206,7 +206,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Suzuki Smash 115',
-    imageAsset: '${_bikes}suzuki_smash_fi_standard.png',
+    imageAsset: '${_bikes}suzuki_smash_fi_standard.webp',
     frontTire: '70/90-17',
     rearTire: '80/90-17',
     engineOil: '0.8 L',
@@ -214,7 +214,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Honda XR150L',
-    imageAsset: '${_bikes}honda_xr150l_standard.png',
+    imageAsset: '${_bikes}honda_xr150l_standard.webp',
     frontTire: '90/90-19',
     rearTire: '110/90-17',
     battery: '12V 5Ah',
@@ -224,7 +224,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Honda CRF150L',
-    imageAsset: '${_bikes}honda_crf150l_standard.png',
+    imageAsset: '${_bikes}honda_crf150l_standard.webp',
     frontTire: '70/100-21',
     rearTire: '90/100-18',
     battery: '12V 3.5Ah',
@@ -232,7 +232,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Honda TMX Supremo',
-    imageAsset: '${_bikes}honda_tmx125_supremo.png',
+    imageAsset: '${_bikes}honda_tmx125_supremo.webp',
     frontTire: '80/100-18',
     rearTire: '90/90-18',
     battery: '12V 6Ah',
@@ -247,14 +247,14 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Yamaha Mio Gravis',
-    imageAsset: '${_bikes}yamaha_mio_gravis_standard.png',
+    imageAsset: '${_bikes}yamaha_mio_gravis_standard.webp',
     frontTire: '100/90-12',
     rearTire: '110/90-12',
     chainSprockets: _cvt,
   ),
   MotorcycleSpec(
     name: 'Yamaha XMAX 300',
-    imageAsset: '${_bikes}yamaha_xmax_standard.png',
+    imageAsset: '${_bikes}yamaha_xmax_standard.webp',
     frontTire: '120/70-15',
     rearTire: '140/70-14',
     battery: 'GTZ8V',
@@ -273,7 +273,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Suzuki Burgman Street 125',
-    imageAsset: '${_bikes}suzuki_burgman_street_standard.png',
+    imageAsset: '${_bikes}suzuki_burgman_street_standard.webp',
     frontTire: '90/90-12',
     rearTire: '90/100-10',
     chainSprockets: _cvt,
@@ -281,7 +281,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Suzuki Burgman Street 125 EX',
-    imageAsset: '${_bikes}suzuki_burgman_street_125_ex_standard.png',
+    imageAsset: '${_bikes}suzuki_burgman_street_125_ex_standard.webp',
     frontTire: '90/90-12',
     rearTire: '100/80-12',
     chainSprockets: _cvt,
@@ -289,7 +289,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Kawasaki Barako II 175',
-    imageAsset: '${_bikes}kawasaki_barako_ii_standard.png',
+    imageAsset: '${_bikes}kawasaki_barako_ii_standard.webp',
     frontTire: '3.00-17',
     rearTire: '3.00-17',
     fuelTank: '12 L',
@@ -306,7 +306,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Honda Giorno+',
-    imageAsset: '${_bikes}honda_giorno_plus_standard.png',
+    imageAsset: '${_bikes}honda_giorno_plus_standard.webp',
     frontTire: '100/90-12',
     rearTire: '100/90-12',
     battery: '12V 5Ah',
@@ -315,7 +315,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Honda Winner X',
-    imageAsset: '${_bikes}honda_winner_x_standard.png',
+    imageAsset: '${_bikes}honda_winner_x_standard.webp',
     frontTire: '90/80-17',
     rearTire: '120/70-17',
     battery: '12V 5Ah',
@@ -324,7 +324,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Yamaha Mio Gear',
-    imageAsset: '${_bikes}yamaha_mio_gear_standard.png',
+    imageAsset: '${_bikes}yamaha_mio_gear_standard.webp',
     frontTire: '80/80-14',
     rearTire: '100/70-14 (some sources: 110/70-14)',
     engineOil: '0.8 L',
@@ -333,7 +333,7 @@ const motorcycleSpecs = [
   ),
   MotorcycleSpec(
     name: 'Yamaha Mio Fazzio',
-    imageAsset: '${_bikes}yamaha_mio_fazzio_standard.png',
+    imageAsset: '${_bikes}yamaha_mio_fazzio_standard.webp',
     frontTire: '110/70-12',
     rearTire: '110/70-12',
     battery: 'YTZ6V',

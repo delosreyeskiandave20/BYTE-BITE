@@ -8,10 +8,13 @@ import '../data/parts_catalog.dart';
 import '../data/shop_store.dart';
 import '../models/catalog_product.dart';
 import '../theme/app_theme.dart';
+import '../data/connectivity.dart';
 import '../widgets/buy_options_button.dart';
 import '../widgets/load_error_banner.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/zoomable_image.dart';
 import 'shop_page.dart';
+import '../l10n/app_text.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({
@@ -311,12 +314,15 @@ class _SearchPageState extends State<SearchPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(title: const Text('Search parts')),
+      appBar: AppBar(title: const AppText('Search parts')),
       body: ListenableBuilder(
-        listenable: _shopStore,
+        listenable: Listenable.merge([_shopStore, connectivity]),
         builder: (context, _) {
           final results = _results;
-          final shopMatches = _shopMatches;
+          // Offline mode: the parts library still searches; shop listings
+          // (live stock and prices) are online-only, so they are hidden.
+          final online = connectivity.isOnline;
+          final shopMatches = [..._shopMatches.where((_) => online)];
           final relatedParts = _relatedParts;
           final hasQuery = _query.trim().isNotEmpty;
           final hasResults =
@@ -383,7 +389,7 @@ class _SearchPageState extends State<SearchPage> {
                     fontWeight: FontWeight.w600,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Part name, part number or shop',
+                    hintText: tr('Part name, part number or shop'),
                     hintStyle: const TextStyle(
                       color: AppColors.faint,
                       fontWeight: FontWeight.w500,
@@ -400,7 +406,7 @@ class _SearchPageState extends State<SearchPage> {
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Clear search',
+                            tooltip: tr('Clear search'),
                             onPressed: () {
                               _searchController.clear();
                               _setQuery('');
@@ -467,7 +473,7 @@ class _SearchPageState extends State<SearchPage> {
               ),
               if (!hasQuery) ...[
                 const SizedBox(height: 16),
-                const Text(
+                const AppText(
                   'Popular searches',
                   style: TextStyle(
                     color: AppColors.muted,
@@ -493,7 +499,7 @@ class _SearchPageState extends State<SearchPage> {
               if (relatedSearches.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(
-                  'Related to "${_query.trim()}"',
+                  tr('Related to "{query}"', {'query': _query.trim()}),
                   key: const ValueKey('related-searches-title'),
                   style: const TextStyle(
                     color: AppColors.muted,
@@ -516,15 +522,13 @@ class _SearchPageState extends State<SearchPage> {
                   ],
                 ),
               ],
-              if (hasQuery && _shopStore.isLoading) ...[
+              if (hasQuery && online && _shopStore.isLoading) ...[
                 const SizedBox(height: 12),
-                const LinearProgressIndicator(
-                  minHeight: 3,
-                  color: AppColors.primary,
-                  backgroundColor: AppColors.primarySoft,
-                ),
+                const SkeletonResultRows(key: ValueKey('search-shops-loading')),
               ],
-              if (hasQuery && _shopStore.lastErrorMessage != null) ...[
+              if (hasQuery &&
+                  online &&
+                  _shopStore.lastErrorMessage != null) ...[
                 const SizedBox(height: 12),
                 LoadErrorBanner(
                   compact: true,
@@ -537,6 +541,7 @@ class _SearchPageState extends State<SearchPage> {
               // No shop sells it: say so right under the search bar; the
               // matching parts and then every other part follow below.
               if (hasQuery &&
+                  online &&
                   shopMatches.isEmpty &&
                   !_shopStore.isLoading &&
                   _shopStore.lastErrorMessage == null) ...[
@@ -548,7 +553,7 @@ class _SearchPageState extends State<SearchPage> {
                 _EmptySearch(query: _query)
               else ...[
                 if (shopMatches.isNotEmpty) ...[
-                  _SearchSectionHeader(title: 'Shop listings'),
+                  _SearchSectionHeader(title: tr('Shop listings')),
                   const SizedBox(height: 10),
                   ...shopMatches.map(
                     (match) => _ShopListingCard(
@@ -563,12 +568,12 @@ class _SearchPageState extends State<SearchPage> {
                   OutlinedButton.icon(
                     onPressed: _openShopTab,
                     icon: const Icon(Icons.storefront_outlined, size: 18),
-                    label: const Text('View all in Shop'),
+                    label: const AppText('View all in Shop'),
                   ),
                 ],
                 if (results.isNotEmpty) ...[
                   if (shopMatches.isNotEmpty) const SizedBox(height: 18),
-                  _SearchSectionHeader(title: 'Parts library'),
+                  _SearchSectionHeader(title: tr('Parts library')),
                   const SizedBox(height: 10),
                   ...results.map(libraryCard),
                 ],
@@ -578,10 +583,10 @@ class _SearchPageState extends State<SearchPage> {
                   if (hasQuery) ...[
                     if (shopMatches.isNotEmpty || results.isNotEmpty)
                       const SizedBox(height: 18),
-                    _SearchSectionHeader(title: 'More parts & accessories'),
+                    _SearchSectionHeader(title: tr('More parts & accessories')),
                     const SizedBox(height: 10),
                   ] else if (results.isEmpty) ...[
-                    _SearchSectionHeader(title: 'Parts library'),
+                    _SearchSectionHeader(title: tr('Parts library')),
                     const SizedBox(height: 10),
                   ],
                   ...relatedParts.map(partCard),
@@ -593,7 +598,7 @@ class _SearchPageState extends State<SearchPage> {
                 const SizedBox(height: 22),
                 _SearchSectionHeader(
                   key: const ValueKey('search-all-other-items'),
-                  title: 'All other parts & items',
+                  title: tr('All other parts & items'),
                 ),
                 const SizedBox(height: 10),
                 ...otherLibrary.map(libraryCard),
@@ -1209,8 +1214,8 @@ class _EmptySearch extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             trimmed.isEmpty
-                ? 'Start typing to search'
-                : 'No matching records yet',
+                ? tr('Start typing to search')
+                : tr('No matching records yet'),
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.ink,
@@ -1221,9 +1226,11 @@ class _EmptySearch extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             trimmed.isEmpty
-                ? 'Search the parts library or live shop listings.'
-                : 'Try a broader part name, a shop name, or another category. '
-                      'Only in-stock shop items are listed.',
+                ? tr('Search the parts library or live shop listings.')
+                : tr(
+                    'Try a broader part name, a shop name, or another '
+                    'category. Only in-stock shop items are listed.',
+                  ),
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.muted,
@@ -1262,8 +1269,11 @@ class _NoShopItems extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'No items found in shops for "$query". '
-              'Matching parts are listed below.',
+              tr(
+                'No items found in shops for "{query}". Matching parts are '
+                'listed below.',
+                {'query': query},
+              ),
               style: const TextStyle(
                 color: AppColors.ink,
                 fontSize: 13,

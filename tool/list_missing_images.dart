@@ -1,33 +1,18 @@
-// Lists the photo file name every Design ideas item, Maintenance choice and
-// Accessories choice
+// Lists the photo file name every Maintenance choice and Accessories choice
 // expects, and which are still missing.
 //
 // Run from the project root:
 //   dart run tool/list_missing_images.dart              (everything)
-//   dart run tool/list_missing_images.dart design
 //   dart run tool/list_missing_images.dart maintenance
 //   dart run tool/list_missing_images.dart accessories
 import 'dart:io';
 
 import 'package:flutter_application_1/data/accessories_maintenance_catalog.dart';
-import 'package:flutter_application_1/data/design_catalog.dart';
 import 'package:flutter_application_1/data/image_slug.dart';
 
 void main(List<String> args) {
   final only = args.isEmpty ? null : args.first.toLowerCase();
 
-  if (only == null || only == 'design') {
-    _report(
-      title: 'DESIGN IDEAS',
-      folder: 'assets/design',
-      groups: {
-        for (final group in designGroups)
-          group.title: {
-            for (final item in group.items) item: designImageSlug(item),
-          },
-      },
-    );
-  }
   if (only == null || only == 'maintenance') {
     _report(
       title: 'MAINTENANCE',

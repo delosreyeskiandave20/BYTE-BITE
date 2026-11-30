@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/item_parts.dart';
 import '../theme/app_theme.dart';
+import '../l10n/app_text.dart';
 
 /// What the seller checked in "Which motorcycles does this fit?".
 class MotorcycleFit {
@@ -113,8 +114,8 @@ class _MotorcycleChecklistState extends State<MotorcycleChecklist> {
                 child: TextField(
                   key: const ValueKey('fit-search'),
                   controller: _search,
-                  decoration: const InputDecoration(
-                    hintText: 'Search motorcycle…',
+                  decoration: InputDecoration(
+                    hintText: tr('Search motorcycle…'),
                     prefixIcon: Icon(Icons.search),
                     border: OutlineInputBorder(),
                     isDense: true,
@@ -132,7 +133,7 @@ class _MotorcycleChecklistState extends State<MotorcycleChecklist> {
                 dense: true,
                 controlAffinity: ListTileControlAffinity.leading,
                 value: value.universal,
-                title: const Text(
+                title: const AppText(
                   'Universal / Fits all motorcycles',
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/connectivity.dart';
 import '../data/part_identifier.dart';
 import '../firebase_bootstrap.dart';
 import '../theme/app_theme.dart';
 import 'camera_capture_page.dart';
+import '../l10n/app_text.dart';
 
 typedef IdentifyImagePicker = Future<XFile?> Function(ImageSource source);
 
@@ -231,7 +233,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
           ),
           SizedBox(width: 12),
           Expanded(
-            child: Text(
+            child: AppText(
               'Identifying the part…',
               style: TextStyle(
                 color: AppColors.ink,
@@ -264,7 +266,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
             key: const ValueKey('identify-ai-retry'),
             onPressed: _identify,
             icon: const Icon(Icons.refresh, size: 18),
-            label: const Text('Try again'),
+            label: const AppText('Try again'),
             style: TextButton.styleFrom(foregroundColor: AppColors.primary),
           ),
         ],
@@ -279,7 +281,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
             Icon(Icons.error_outline, color: AppColors.primary),
             SizedBox(width: 10),
             Expanded(
-              child: Text(
+              child: AppText(
                 'This doesn\'t look like a motorcycle part. Try another photo '
                 'with the part filling most of the frame.',
                 style: TextStyle(color: AppColors.ink, height: 1.4),
@@ -299,7 +301,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
               children: [
                 Icon(Icons.auto_awesome, size: 16, color: AppColors.primary),
                 SizedBox(width: 6),
-                Text(
+                AppText(
                   'AI match',
                   style: TextStyle(
                     color: AppColors.primary,
@@ -321,7 +323,10 @@ class _IdentifyPageState extends State<IdentifyPage> {
             ),
             const SizedBox(height: 4),
             Text(
-              '${result.categoryName} · ${result.confidence} confidence',
+              tr('{category} · {confidence} confidence', {
+                'category': result.categoryName,
+                'confidence': tr(result.confidence),
+              }),
               style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
             if (result.description.isNotEmpty) ...[
@@ -337,7 +342,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
             ],
             if (result.confidence == 'low') ...[
               const SizedBox(height: 6),
-              const Text(
+              const AppText(
                 'Not sure? Retake the photo closer, or search the library.',
                 style: TextStyle(color: AppColors.muted, fontSize: 11),
               ),
@@ -348,7 +353,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
               onPressed: () => _searchFor(term),
               icon: const Icon(Icons.storefront_outlined, size: 18),
               label: Text(
-                'Find "$term" in shops',
+                tr('Find "{part}" in shops', {'part': term}),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -388,7 +393,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
             )
           : const Icon(Icons.photo_camera_outlined, size: 18),
       label: Text(
-        hasPhoto ? 'Retake photo' : 'Take a photo',
+        hasPhoto ? tr('Retake photo') : tr('Take a photo'),
         maxLines: 1,
         softWrap: false,
       ),
@@ -402,7 +407,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
       key: const ValueKey('identify-upload-photo'),
       onPressed: _isPicking ? null : _uploadPhoto,
       icon: const Icon(Icons.upload_file, size: 18),
-      label: const Text('Upload', maxLines: 1, softWrap: false),
+      label: const AppText('Upload', maxLines: 1, softWrap: false),
       style: OutlinedButton.styleFrom(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.primary,
@@ -455,7 +460,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
               key: const ValueKey('identify-remove-photo'),
               onPressed: _isPicking ? null : _removePhoto,
               icon: const Icon(Icons.close, size: 16),
-              label: const Text('Remove'),
+              label: const AppText('Remove'),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.primary,
                 visualDensity: VisualDensity.compact,
@@ -468,7 +473,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
 
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(title: const Text('Identify a part')),
+      appBar: AppBar(title: const AppText('Identify a part')),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           isCompact ? 12 : 20,
@@ -477,6 +482,18 @@ class _IdentifyPageState extends State<IdentifyPage> {
           24,
         ),
         children: [
+          // The AI runs on Google's servers, so scanning needs internet.
+          ListenableBuilder(
+            listenable: connectivity,
+            builder: (context, _) => connectivity.isOnline
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _ScanOfflineNote(
+                      onSearchParts: widget.onSearchParts,
+                    ),
+                  ),
+          ),
           Container(
             padding: EdgeInsets.all(isCompact ? 14 : 22),
             decoration: BoxDecoration(
@@ -507,7 +524,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
                 ),
                 if (!hasPhoto) ...[
                   const SizedBox(height: 16),
-                  Text(
+                  AppText(
                     'Start with a clear photo',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -517,7 +534,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
                     ),
                   ),
                   const SizedBox(height: 7),
-                  const Text(
+                  const AppText(
                     'Place the part on a plain surface. Avoid glare and keep its full shape in frame.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -546,7 +563,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
                     key: const ValueKey('identify-search-parts'),
                     onPressed: _isPicking ? null : _searchLibrary,
                     icon: const Icon(Icons.search, size: 18),
-                    label: const Text('Search the parts library'),
+                    label: const AppText('Search the parts library'),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       minimumSize: const Size.fromHeight(44),
@@ -580,7 +597,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      AppText(
                         'Better input, better match',
                         style: TextStyle(
                           color: AppColors.ink,
@@ -588,7 +605,7 @@ class _IdentifyPageState extends State<IdentifyPage> {
                         ),
                       ),
                       SizedBox(height: 4),
-                      Text(
+                      AppText(
                         'Photograph labels, bolt holes, connectors, and the full silhouette when possible.',
                         style: TextStyle(
                           color: AppColors.muted,
@@ -602,6 +619,49 @@ class _IdentifyPageState extends State<IdentifyPage> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Offline: AI scanning needs internet; searching parts by name still works.
+class _ScanOfflineNote extends StatelessWidget {
+  const _ScanOfflineNote({required this.onSearchParts});
+
+  final VoidCallback? onSearchParts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('scan-offline-note'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+      decoration: BoxDecoration(
+        color: AppColors.noticeSoft,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.wifi_off_rounded, color: AppColors.inkSoft),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: AppText(
+              "AI scanning needs internet. You're offline, but you can still "
+              'search parts by name.',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                height: 1.35,
+              ),
+            ),
+          ),
+          if (onSearchParts != null)
+            TextButton(
+              key: const ValueKey('scan-offline-search'),
+              onPressed: onSearchParts,
+              child: const AppText('Search'),
+            ),
         ],
       ),
     );

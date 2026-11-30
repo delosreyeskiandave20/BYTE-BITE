@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'data/connectivity.dart';
 import 'data/shop_store.dart';
+import 'l10n/app_text.dart';
 import 'screens/auth_page.dart';
 import 'screens/catalog_page.dart';
 import 'screens/identify_page.dart';
@@ -16,6 +18,7 @@ import 'screens/welcome_page.dart';
 import 'theme/app_theme.dart';
 import 'widgets/phone_frame.dart';
 import 'widgets/home_bottom_navigation.dart';
+import 'widgets/offline_widgets.dart';
 
 /// Root app widget.
 class MotoScanApp extends StatelessWidget {
@@ -30,7 +33,7 @@ class MotoScanApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'MotoScan',
+      title: tr('MotoScan'),
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: showWelcome
@@ -47,8 +50,12 @@ class MotoScanApp extends StatelessWidget {
               ),
             )
           : const _MotoScanShell(),
-      builder: (context, child) =>
-          PhoneFrame(child: child ?? const SizedBox.shrink()),
+      // LanguageScope rebuilds every screen when the language changes.
+      builder: (context, child) => LanguageScope(
+        child: PhoneFrame(
+          child: OfflineBannerHost(child: child ?? const SizedBox.shrink()),
+        ),
+      ),
     );
   }
 }
@@ -67,9 +74,55 @@ class _MotoScanShellState extends State<_MotoScanShell> {
   int _selectedIndex = _homeTabIndex;
   final _shopStore = ShopStore();
   final _homeScrollController = ScrollController();
+  bool _wasReconnecting = false;
+
+  /// The "Back online · Loading…" step stays at least this long, so the
+  /// switch is visible instead of a flicker.
+  static const _minReconnectTime = Duration(milliseconds: 1200);
+  DateTime? _reconnectStarted;
+
+  @override
+  void initState() {
+    super.initState();
+    connectivity.addListener(_onConnectivityChanged);
+    _shopStore.addListener(_maybeFinishReconnecting);
+  }
+
+  static const _shopTabIndex = 2;
+
+  void _onConnectivityChanged() {
+    // Offline mode hides the Shop tab, so leave it.
+    if (!connectivity.isOnline && _selectedIndex == _shopTabIndex) {
+      setState(() => _selectedIndex = _homeTabIndex);
+    } else {
+      setState(() {}); // Show or hide the Shop tab.
+    }
+    // Internet is back: refresh the shop, then switch to online mode once
+    // it has loaded.
+    final reconnecting = connectivity.isReconnecting;
+    if (reconnecting && !_wasReconnecting) {
+      _reconnectStarted = DateTime.now();
+      _shopStore.retry();
+      Future<void>.delayed(_minReconnectTime, _maybeFinishReconnecting);
+    }
+    _wasReconnecting = reconnecting;
+  }
+
+  void _maybeFinishReconnecting() {
+    if (!mounted || !connectivity.isReconnecting) return;
+    final started = _reconnectStarted;
+    if (started == null ||
+        DateTime.now().difference(started) < _minReconnectTime) {
+      return;
+    }
+    if (_shopStore.isLoading) return;
+    connectivity.finishReconnecting();
+  }
 
   @override
   void dispose() {
+    connectivity.removeListener(_onConnectivityChanged);
+    _shopStore.removeListener(_maybeFinishReconnecting);
     _homeScrollController.dispose();
     _shopStore.dispose();
     super.dispose();
@@ -232,6 +285,7 @@ class _MotoScanShellState extends State<_MotoScanShell> {
           ],
         ),
         bottomNavigationBar: HomeBottomNavigation(
+          showShop: connectivity.isOnline,
           currentIndex: _selectedIndex,
           onTabSelected: _selectTab,
         ),
