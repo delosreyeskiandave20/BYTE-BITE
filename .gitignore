@@ -52,3 +52,8 @@ app.*.map.json
 
 # Python virtual environments
 .venv/
+
+# App Check debug token for sideloaded APKs (secret, never commit)
+appcheck_debug_token.txt
+# Kotlin build cache
+android/.kotlin/

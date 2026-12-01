@@ -386,6 +386,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     final result = await showModalBottomSheet<_ProductDetails>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => _EditProductSheet(
         product: product,
         specRows: widget.specRows,
@@ -1145,7 +1146,19 @@ class _EditProductSheetState extends State<_EditProductSheet> {
             ],
           ],
         ),
-        if (newPhoto != null)
+        if (_triedToSave && _missingPhoto)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: AppText(
+              'Please add a photo of the item.',
+              style: TextStyle(
+                color: AppColors.danger,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          )
+        else if (newPhoto != null)
           const Padding(
             padding: EdgeInsets.only(top: 4),
             child: AppText(
@@ -1157,8 +1170,7 @@ class _EditProductSheetState extends State<_EditProductSheet> {
           const Padding(
             padding: EdgeInsets.only(top: 4),
             child: AppText(
-              'Photo uploads are not set up yet. Paste a photo link below '
-              'instead.',
+              'Photo uploads are not set up yet.',
               style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
           ),
@@ -1234,8 +1246,24 @@ class _EditProductSheetState extends State<_EditProductSheet> {
     super.dispose();
   }
 
+  /// A photo is required when photos can be uploaded.
+  bool get _missingPhoto =>
+      widget.canUploadPhotos && _newPhoto == null && !widget.product.hasImage;
+
+  bool _triedToSave = false;
+
   void _submit() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _triedToSave = true);
+    final formOk = _formKey.currentState?.validate() ?? false;
+    if (_missingPhoto) {
+      _toast('Please add a photo of the item.');
+      return;
+    }
+    if (!formOk) return;
+    if (_condition == null) {
+      _toast('Please choose the condition.');
+      return;
+    }
     if (!_fit.isValid && _unlisted.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -1310,8 +1338,8 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
-                  labelText: tr('Product name'),
-                  border: OutlineInputBorder(),
+                  label: requiredLabel(tr('Product name')),
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) => _requiredField(value, 'Product name'),
               ),
@@ -1319,8 +1347,8 @@ class _EditProductSheetState extends State<_EditProductSheet> {
               DropdownButtonFormField<String>(
                 initialValue: _category,
                 decoration: InputDecoration(
-                  labelText: tr('Category'),
-                  border: OutlineInputBorder(),
+                  label: requiredLabel(tr('Category')),
+                  border: const OutlineInputBorder(),
                 ),
                 items: [
                   for (final category in _categories)
@@ -1334,10 +1362,11 @@ class _EditProductSheetState extends State<_EditProductSheet> {
               TextFormField(
                 controller: _brandController,
                 decoration: InputDecoration(
-                  labelText: tr('Brand'),
+                  label: requiredLabel(tr('Brand')),
                   hintText: 'e.g. NGK, Yamaha, Koso',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                 ),
+                validator: (value) => _requiredField(value, 'Brand'),
               ),
               const SizedBox(height: 12),
               SegmentedButton<String>(
@@ -1352,6 +1381,18 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                   () => _condition = selected.isEmpty ? null : selected.first,
                 ),
               ),
+              if (_triedToSave && _condition == null)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: AppText(
+                    'Please choose the condition.',
+                    style: TextStyle(
+                      color: AppColors.danger,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1364,10 +1405,10 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                       ),
                       inputFormatters: NumberInput.price,
                       decoration: InputDecoration(
-                        labelText: tr('Price (PHP)'),
+                        label: requiredLabel(tr('Price (PHP)')),
                         prefixText: '₱ ',
                         errorMaxLines: 2,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(),
                       ),
                       validator: NumberInput.priceError,
                     ),
@@ -1379,9 +1420,9 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                       keyboardType: TextInputType.number,
                       inputFormatters: NumberInput.wholeNumber,
                       decoration: InputDecoration(
-                        labelText: tr('Quantity'),
+                        label: requiredLabel(tr('Quantity')),
                         errorMaxLines: 2,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(),
                       ),
                       onChanged: (_) => setState(() {}),
                       // 0 is allowed here: it lists the item as Out of stock.
@@ -1399,9 +1440,9 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                 style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
               const SizedBox(height: 16),
-              const AppText(
-                'Which motorcycles does this fit?',
-                style: TextStyle(fontWeight: FontWeight.w900),
+              DefaultTextStyle.merge(
+                style: const TextStyle(fontWeight: FontWeight.w900),
+                child: requiredLabel(tr('Which motorcycles does this fit?')),
               ),
               const SizedBox(height: 8),
               MotorcycleChecklist(
@@ -1434,9 +1475,11 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                 maxLines: 3,
                 maxLength: 1000,
                 decoration: InputDecoration(
-                  labelText: tr('Description or information'),
-                  border: OutlineInputBorder(),
+                  label: requiredLabel(tr('Description or information')),
+                  border: const OutlineInputBorder(),
                 ),
+                validator: (value) =>
+                    _requiredField(value, 'Description or information'),
               ),
               const SizedBox(height: 16),
               FilledButton(

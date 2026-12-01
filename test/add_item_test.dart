@@ -98,12 +98,20 @@ Future<void> _addGalleryPhotos(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Photos, condition, price and quantity; motorcycles are left to the test.
+/// Photos, brand, condition, price, quantity and information; motorcycles
+/// are left to the test.
 Future<void> _fillBasics(WidgetTester tester) async {
   await _addGalleryPhotos(tester);
+  await _fillBrandAndInfo(tester);
   await tester.tap(_key('condition-New'));
   await tester.enterText(_key('add-item-price'), '350');
   await tester.enterText(_key('add-item-quantity'), '4');
+  await tester.pumpAndSettle();
+}
+
+Future<void> _fillBrandAndInfo(WidgetTester tester) async {
+  await tester.enterText(_key('add-item-brand'), 'NGK');
+  await tester.enterText(_key('add-item-description'), 'Brand new, sealed.');
   await tester.pumpAndSettle();
 }
 
@@ -449,6 +457,7 @@ void main() {
     expect(_key('add-item-photo-0'), findsOneWidget);
     expect(find.text('Cover'), findsOneWidget);
 
+    await _fillBrandAndInfo(tester);
     await tester.tap(_key('condition-Used'));
     await tester.enterText(_key('add-item-price'), '900');
     await tester.enterText(_key('add-item-quantity'), '1');

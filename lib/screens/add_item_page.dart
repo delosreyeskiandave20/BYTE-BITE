@@ -194,6 +194,8 @@ class _AddItemPageState extends State<AddItemPage> {
 
   final _photosKey = GlobalKey();
   final _nameKey = GlobalKey();
+  final _brandKey = GlobalKey();
+  final _descriptionKey = GlobalKey();
   final _conditionKey = GlobalKey();
   final _priceKey = GlobalKey();
   final _fitKey = GlobalKey();
@@ -474,6 +476,13 @@ class _AddItemPageState extends State<AddItemPage> {
   String? _nameError(String? value) =>
       (value?.trim().isEmpty ?? true) ? 'Please type a product name.' : null;
 
+  String? _brandError(String? value) =>
+      (value?.trim().isEmpty ?? true) ? 'Please type the brand.' : null;
+
+  String? _descriptionError(String? value) => (value?.trim().isEmpty ?? true)
+      ? 'Please tell buyers about the item.'
+      : null;
+
   String? _priceError(String? value) => NumberInput.priceError(value);
 
   String? _quantityError(String? value) =>
@@ -482,19 +491,23 @@ class _AddItemPageState extends State<AddItemPage> {
   bool get _isComplete =>
       _photos.isNotEmpty &&
       _nameError(_name.text) == null &&
+      _brandError(_brand.text) == null &&
       _condition != null &&
       _priceError(_price.text) == null &&
       _quantityError(_quantity.text) == null &&
+      _descriptionError(_description.text) == null &&
       _fit.isValid;
 
   /// The first section with a problem, in form order.
   GlobalKey? get _firstError {
     if (_nameError(_name.text) != null) return _nameKey;
+    if (_brandError(_brand.text) != null) return _brandKey;
     if (_condition == null) return _conditionKey;
     if (_priceError(_price.text) != null ||
         _quantityError(_quantity.text) != null) {
       return _priceKey;
     }
+    if (_descriptionError(_description.text) != null) return _descriptionKey;
     if (_photos.isEmpty) return _photosKey;
     if (!_fit.isValid) return _fitKey;
     return null;
@@ -791,14 +804,19 @@ class _AddItemPageState extends State<AddItemPage> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 14),
-          TextFormField(
-            key: const ValueKey('add-item-brand'),
-            controller: _brand,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(
-              labelText: tr('Brand'),
-              hintText: 'e.g. NGK, Yamaha, Koso',
-              border: OutlineInputBorder(),
+          KeyedSubtree(
+            key: _brandKey,
+            child: TextFormField(
+              key: const ValueKey('add-item-brand'),
+              controller: _brand,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                label: requiredLabel(tr('Brand')),
+                hintText: 'e.g. NGK, Yamaha, Koso',
+                border: const OutlineInputBorder(),
+              ),
+              validator: _brandError,
+              onChanged: (_) => setState(() {}),
             ),
           ),
           const SizedBox(height: 18),
@@ -852,8 +870,13 @@ class _AddItemPageState extends State<AddItemPage> {
             controller: _description,
             maxLines: 4,
             maxLength: 1000,
+            validator: _descriptionError,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: tr('Information'),
+              label: KeyedSubtree(
+                key: _descriptionKey,
+                child: requiredLabel(tr('Information')),
+              ),
               hintText:
                   'Tell buyers about the item: size, color, any defects, '
                   "what's included.",

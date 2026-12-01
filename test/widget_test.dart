@@ -567,6 +567,14 @@ void main() {
       find.widgetWithText(TextFormField, 'Product name *'),
       'Brake lever',
     );
+    await tester.enterText(
+      find.byKey(const ValueKey('add-item-brand')),
+      'Koso',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('add-item-description')),
+      'Fits the stock bar.',
+    );
     await tester.tap(find.byKey(const ValueKey('condition-New')));
     await tester.enterText(find.byKey(const ValueKey('add-item-price')), '200');
     await tester.enterText(
@@ -626,14 +634,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('The new photo uploads when you save.'), findsOneWidget);
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Description or information'),
+      find.widgetWithText(TextFormField, 'Description or information *'),
       'Replacement brake lever.',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Price (PHP)'),
+      find.widgetWithText(TextFormField, 'Price (PHP) *'),
       '275',
     );
-    await tester.enterText(find.widgetWithText(TextFormField, 'Quantity'), '0');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Quantity *'),
+      '0',
+    );
     await tester.ensureVisible(find.text('Save product details'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save product details'));
