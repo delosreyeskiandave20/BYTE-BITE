@@ -386,9 +386,10 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['sellerUnread'])
             && request.resource.data.sellerUnread == 0)
-          // Edit or delete your latest message: the preview follows the
-          // message's new text, in the same batch.
-          || (request.resource.data.diff(resource.data).affectedKeys()
+          // The seller edits or deletes their latest message: the preview
+          // follows the message's new text, in the same batch.
+          || (!isBuyerOf(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['lastMessage'])
             && resource.data.lastSenderUid == request.auth.uid
             && request.resource.data.lastMessage == getAfter(
@@ -420,11 +421,13 @@ service cloud.firestore {
           && request.resource.data.sentAt is int
           && validChatItem(
             getAfter(/databases/$(database)/documents/chats/$(chatId)).data.shopId);
-        // The sender may edit or delete their own message for 3 hours
-        // after sending it. A deleted message keeps its place with empty
-        // text ("Message deleted") and cannot be changed again.
+        // The seller may edit or delete their own message for 3 hours
+        // after sending it (buyers may not). A deleted message keeps its
+        // place with empty text ("Message deleted") and cannot be changed
+        // again.
         allow update: if signedIn()
           && request.auth.uid == resource.data.senderUid
+          && request.auth.uid == get(/databases/$(database)/documents/chats/$(chatId)).data.shopId
           && resource.data.get('deleted', false) == false
           && request.time < timestamp.value(resource.data.sentAt)
             + duration.value(3, 'h')

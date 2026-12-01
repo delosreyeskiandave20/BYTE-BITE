@@ -580,6 +580,9 @@ class InMemoryChatBackend implements ChatBackend {
       throw const ChatException('That message is no longer here.');
     }
     final message = messages[index];
+    if (_threads[chatId]?.shopId != _uid) {
+      throw const ChatException('Only the seller can change messages.');
+    }
     if (!message.canBeChangedBy(_uid)) {
       throw const ChatException(
         'Messages can only be changed for 3 hours after sending.',
@@ -817,8 +820,8 @@ class ChatService {
     );
   }
 
-  /// Replaces the text of the signed-in user's own [message] in [chatId].
-  /// Allowed for [ChatMessage.changeWindow] after sending.
+  /// Replaces the text of the seller's own [message] in [chatId]. Only
+  /// sellers may, for [ChatMessage.changeWindow] after sending.
   Future<void> editMessage(
     String chatId,
     ChatMessage message,
@@ -835,25 +838,34 @@ class ChatService {
       );
     }
     if (trimmed == message.text) return;
-    final backend = _changerFor(message, asSeller: asSeller);
+    final backend = _changerFor(chatId, message, asSeller: asSeller);
     await backend.changeMessage(chatId, message.id, text: trimmed);
   }
 
-  /// Deletes the signed-in user's own [message] in [chatId]: both sides then
-  /// see "Message deleted". Allowed for [ChatMessage.changeWindow] after
-  /// sending.
+  /// Deletes the seller's own [message] in [chatId]: both sides then see
+  /// "Message deleted". Only sellers may, for [ChatMessage.changeWindow]
+  /// after sending.
   Future<void> deleteMessage(
     String chatId,
     ChatMessage message, {
     required bool asSeller,
   }) async {
-    final backend = _changerFor(message, asSeller: asSeller);
+    final backend = _changerFor(chatId, message, asSeller: asSeller);
     await backend.changeMessage(chatId, message.id, deleted: true);
   }
 
-  ChatBackend _changerFor(ChatMessage message, {required bool asSeller}) {
+  ChatBackend _changerFor(
+    String chatId,
+    ChatMessage message, {
+    required bool asSeller,
+  }) {
     final backend = backendFor(asSeller: asSeller);
-    if (message.senderUid != backend.currentUid) {
+    final uid = backend.currentUid;
+    // Only the shop (whose UID starts the chat ID) edits or deletes.
+    if (!asSeller || uid == null || !chatId.startsWith('${uid}_')) {
+      throw const ChatException('Only the seller can change messages.');
+    }
+    if (message.senderUid != uid) {
       throw const ChatException('You can only change your own messages.');
     }
     if (!message.canBeChangedBy(backend.currentUid)) {

@@ -451,9 +451,9 @@ class _ShopMapPageState extends State<ShopMapPage> {
   }
 }
 
-/// The seller places their shop's pin: move the map so the pin in the
-/// middle is on the shop, or tap "Use my current location" while inside the
-/// shop. Returns the chosen spot, or null when cancelled.
+/// The seller places their shop's pin: the phone's location is found
+/// automatically (or the seller taps the map where the shop is). Returns the
+/// chosen spot, or null when cancelled.
 class ShopLocationPicker extends StatefulWidget {
   const ShopLocationPicker({this.initial, this.locate, super.key});
 

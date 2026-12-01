@@ -226,8 +226,8 @@ class Shop {
   final String location;
   final String description;
 
-  /// How buyers reach the seller: a mobile number or a Messenger/Facebook
-  /// link. Empty when the seller has not added one.
+  /// An old contact link some shops saved before chat was added. No longer
+  /// shown or edited: buyers message shops in the app.
   final String contact;
 
   /// The seller's own Shopee or Lazada store link, or empty.

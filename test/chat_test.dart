@@ -634,6 +634,38 @@ void main() {
     backend.currentUid = buyerUid;
   });
 
+  testWidgets('buyers cannot edit or delete their messages', (tester) async {
+    _tallScreen(tester);
+    final backend = InMemoryChatBackend();
+    final chat = ChatService(backend);
+    final thread = await chat.startChat(
+      shopId: 'seller-uid',
+      shopName: 'TEST_SHOP',
+      buyerName: 'Kian',
+    );
+    await chat.send(thread, 'Do you have tires?', asSeller: false, isNew: true);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatPage(service: chat, thread: thread, asSeller: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Do you have tires?'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-message-edit')), findsNothing);
+
+    final sent = (await backend.messages(thread.id).first).single;
+    expect(
+      () => chat.editMessage(thread.id, sent, 'Changed', asSeller: false),
+      throwsA(isA<ChatException>()),
+    );
+    expect(
+      () => chat.deleteMessage(thread.id, sent, asSeller: false),
+      throwsA(isA<ChatException>()),
+    );
+  });
+
   test('messages can only be changed for 3 hours', () async {
     final backend = InMemoryChatBackend();
     final chat = ChatService(backend);

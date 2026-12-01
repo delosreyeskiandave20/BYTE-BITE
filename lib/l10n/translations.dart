@@ -214,14 +214,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'I-message ang seller',
     'ceb': 'I-message ang seller',
   },
-  'Message on Facebook': {
-    'fil': 'Mag-message sa Facebook',
-    'ceb': 'Mag-message sa Facebook',
-  },
-  'View Facebook page': {
-    'fil': 'Tingnan ang Facebook page',
-    'ceb': 'Tan-awa ang Facebook page',
-  },
   'Start chat': {'fil': 'Magsimula ng chat', 'ceb': 'Sugdi ang chat'},
   'Asking about this item': {
     'fil': 'Nagtatanong tungkol sa item na ito',
@@ -234,10 +226,6 @@ const translations = <String, Map<String, String>>{
   'Could not open the chat. Try again.': {
     'fil': 'Hindi mabuksan ang chat. Subukan ulit.',
     'ceb': 'Dili maablihan ang chat. Sulayi pag-usab.',
-  },
-  'Could not open the seller contact.': {
-    'fil': 'Hindi mabuksan ang contact ng seller.',
-    'ceb': 'Dili maablihan ang contact sa seller.',
   },
   'Could not open the store.': {
     'fil': 'Hindi mabuksan ang tindahan.',
@@ -303,10 +291,6 @@ const translations = <String, Map<String, String>>{
   },
   'Rate {shop}': {'fil': 'I-rate ang {shop}', 'ceb': 'I-rate ang {shop}'},
   'Your name': {'fil': 'Pangalan mo', 'ceb': 'Imong ngalan'},
-  'Your review (optional)': {
-    'fil': 'Review mo (opsyonal)',
-    'ceb': 'Imong review (opsyonal)',
-  },
   'How was the service, price and parts?': {
     'fil': 'Kumusta ang serbisyo, presyo at piyesa?',
     'ceb': 'Kumusta ang serbisyo, presyo ug piyesa?',
@@ -536,10 +520,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Makikita sa listahan ng shop at sa itaas ng page ng shop mo.',
     'ceb': 'Makita sa listahan sa shop ug sa ibabaw sa page sa imong shop.',
   },
-  'Save your shop details first, then add a picture.': {
-    'fil': 'I-save muna ang detalye ng shop, saka magdagdag ng litrato.',
-    'ceb': 'I-save una ang detalye sa shop, unya idugang ang litrato.',
-  },
   'The new photo uploads when you save.': {
     'fil': 'Mag-a-upload ang bagong litrato pag nag-save ka.',
     'ceb': 'Ma-upload ang bag-ong litrato inig save nimo.',
@@ -721,10 +701,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Hindi ma-load ang mga shop',
     'ceb': 'Dili ma-load ang mga shop',
   },
-  'Cover photo URL': {
-    'fil': 'URL ng cover na litrato',
-    'ceb': 'URL sa cover nga litrato',
-  },
   'Description or information': {
     'fil': 'Paglalarawan o impormasyon',
     'ceb': 'Deskripsyon o impormasyon',
@@ -775,10 +751,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Wala sa listahan, i-type na lang',
     'ceb': 'Wala sa listahan, i-type na lang',
   },
-  'Not near a shop? Search these marketplaces.': {
-    'fil': 'Malayo sa shop? Maghanap sa mga marketplace na ito.',
-    'ceb': 'Layo sa shop? Pangita niini nga mga marketplace.',
-  },
   'Part name, part number or shop': {
     'fil': 'Pangalan o numero ng piyesa, o shop',
     'ceb': 'Ngalan o numero sa piyesa, o shop',
@@ -828,21 +800,12 @@ const translations = <String, Map<String, String>>{
   },
   'Send': {'fil': 'Ipadala', 'ceb': 'Ipadala'},
   'Set as cover': {'fil': 'Gawing cover', 'ceb': 'Himoang cover'},
-  'Shop Facebook page (optional)': {
-    'fil': 'Facebook page ng shop (opsyonal)',
-    'ceb': 'Facebook page sa shop (opsyonal)',
-  },
   'Shop information': {
     'fil': 'Impormasyon ng shop',
     'ceb': 'Impormasyon sa shop',
   },
   'Shop listings': {'fil': 'Mga item sa shop', 'ceb': 'Mga item sa shop'},
   'Shop name': {'fil': 'Pangalan ng shop', 'ceb': 'Ngalan sa shop'},
-  'Shop online': {'fil': 'Bumili online', 'ceb': 'Palit online'},
-  'Shopee or Lazada store link (optional)': {
-    'fil': 'Link ng Shopee o Lazada store (opsyonal)',
-    'ceb': 'Link sa Shopee o Lazada store (opsyonal)',
-  },
   'Shown to the seller': {
     'fil': 'Makikita ng seller',
     'ceb': 'Makita sa seller',
@@ -991,10 +954,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Palitan ang lokasyon',
     'ceb': 'Ilisan ang lokasyon',
   },
-  'Use my current location': {
-    'fil': 'Gamitin ang kasalukuyan kong lokasyon',
-    'ceb': 'Gamita ang akong lokasyon karon',
-  },
   'Save this location': {
     'fil': 'I-save ang lokasyong ito',
     'ceb': 'I-save kini nga lokasyon',
@@ -1003,10 +962,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Na-save ang lokasyon ng shop.',
     'ceb': 'Na-save ang lokasyon sa shop.',
   },
-  'Shop location removed.': {
-    'fil': 'Inalis ang lokasyon ng shop.',
-    'ceb': 'Gikuha ang lokasyon sa shop.',
-  },
   'Could not save the shop location:': {
     'fil': 'Hindi ma-save ang lokasyon ng shop:',
     'ceb': 'Dili ma-save ang lokasyon sa shop:',
@@ -1014,19 +969,6 @@ const translations = <String, Map<String, String>>{
   'Pin your shop on the map so buyers can see exactly where it is.': {
     'fil': 'I-pin ang shop mo sa mapa para makita ng mga buyer kung saan ito eksakto.',
     'ceb': 'I-pin ang imong shop sa mapa aron makita sa mga buyer kung asa gyud kini.',
-  },
-  'Save your shop details first, then set its location.': {
-    'fil': 'I-save muna ang detalye ng shop, saka itakda ang lokasyon.',
-    'ceb': 'I-save una ang detalye sa shop, unya ibutang ang lokasyon.',
-  },
-  'Move the map until the pin is on your shop, or tap "Use my current location" while you are inside the shop.':
-      {
-        'fil': 'Igalaw ang mapa hanggang nasa shop mo ang pin, o i-tap ang "Gamitin ang kasalukuyan kong lokasyon" habang nasa loob ka ng shop.',
-        'ceb': 'Iirog ang mapa hangtod naa sa imong shop ang pin, o i-tap ang "Gamita ang akong lokasyon karon" samtang naa ka sulod sa shop.',
-      },
-  'Turn on Location on your phone, then try again.': {
-    'fil': 'I-on ang Location sa phone mo, saka subukan ulit.',
-    'ceb': 'I-on ang Location sa imong phone, unya sulayi pag-usab.',
   },
   'Location permission was not allowed. Move the map to your shop instead.': {
     'fil': 'Hindi pinayagan ang location. Igalaw na lang ang mapa papunta sa shop mo.',
@@ -1053,11 +995,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Hanapin ulit ang lokasyon ko',
     'ceb': 'Pangitaa pag-usab ang akong lokasyon',
   },
-  'The pin is where your phone is now. If it is a bit off, move the map until the pin is on your shop.':
-      {
-        'fil': 'Nasa kinaroroonan ng phone mo ang pin. Kung medyo mali, igalaw ang mapa hanggang nasa shop mo ang pin.',
-        'ceb': 'Ang pin naa kung asa ang imong phone karon. Kung medyo sayop, iirog ang mapa hangtod naa sa imong shop ang pin.',
-      },
   'Location is off. Turn it on so the app can pin your shop.': {
     'fil': 'Naka-off ang Location. I-on ito para ma-pin ng app ang shop mo.',
     'ceb':
@@ -1068,7 +1005,6 @@ const translations = <String, Map<String, String>>{
         'fil': 'Naka-block ang Location para sa MotoScan. Payagan ito sa settings ng app, o igalaw ang mapa papunta sa shop mo.',
         'ceb': 'Naka-block ang Location para sa MotoScan. Tugoti kini sa settings sa app, o iirog ang mapa ngadto sa imong shop.',
       },
-  'Satellite': {'fil': 'Satellite', 'ceb': 'Satellite'},
   'Map': {'fil': 'Mapa', 'ceb': 'Mapa'},
   'Back to the pin': {'fil': 'Bumalik sa pin', 'ceb': 'Balik sa pin'},
   'Tap the map where your shop is to place the pin.': {

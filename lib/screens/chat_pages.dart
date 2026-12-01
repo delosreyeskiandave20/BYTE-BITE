@@ -419,7 +419,8 @@ class _ChatPageState extends State<ChatPage> {
           onOpenItem: item == null || openItem == null || message.deleted
               ? null
               : () => openItem(context, thread, item),
-          onLongPress: message.canBeChangedBy(me)
+          // Only the seller may edit or delete their own messages.
+          onLongPress: widget.asSeller && message.canBeChangedBy(me)
               ? () => _showMessageActions(message)
               : null,
         );

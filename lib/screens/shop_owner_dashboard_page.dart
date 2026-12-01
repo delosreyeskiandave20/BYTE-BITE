@@ -47,7 +47,7 @@ class ShopOwnerDashboardPage extends StatefulWidget {
   final UrlImageBuilder? imageForUrl;
   final List<ItemSpecRow>? specRows;
 
-  /// Finds the phone's position for "Use my current location"; swappable
+  /// Finds the phone's position for "Find my location again"; swappable
   /// for tests.
   final Future<LatLng> Function()? locate;
 
@@ -60,7 +60,6 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
   late final TextEditingController _nameController;
   late final TextEditingController _locationController;
   late final TextEditingController _descriptionController;
-  late final TextEditingController _contactController;
   late final TextEditingController _marketplaceController;
 
   bool _saving = false;
@@ -80,7 +79,6 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     _descriptionController = TextEditingController(
       text: shop?.description ?? '',
     );
-    _contactController = TextEditingController(text: shop?.contact ?? '');
     _marketplaceController = TextEditingController(
       text: shop?.marketplaceUrl ?? '',
     );
@@ -94,7 +92,6 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     _nameController.text,
     _locationController.text,
     _descriptionController.text,
-    _contactController.text,
     _marketplaceController.text,
   ].map((value) => value.trim()).join('\u0000');
 
@@ -116,9 +113,6 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
         if (_descriptionController.text.isEmpty) {
           _descriptionController.text = shop.description;
         }
-        if (_contactController.text.isEmpty) {
-          _contactController.text = shop.contact;
-        }
         if (_marketplaceController.text.isEmpty) {
           _marketplaceController.text = shop.marketplaceUrl;
         }
@@ -139,7 +133,6 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     _nameController.dispose();
     _locationController.dispose();
     _descriptionController.dispose();
-    _contactController.dispose();
     _marketplaceController.dispose();
     super.dispose();
   }
@@ -153,14 +146,12 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
         name: _nameController.text,
         location: _locationController.text,
         description: _descriptionController.text,
-        contact: _contactController.text,
         marketplaceUrl: _marketplaceController.text,
       );
       // Show the cleaned-up links that were saved.
       final saved = widget.store.shopForOwner(widget.ownerEmail);
       if (saved != null) {
         _marketplaceController.text = saved.marketplaceUrl;
-        _contactController.text = saved.contact;
       }
       _savedSignature = _currentSignature;
       return true;
@@ -1045,9 +1036,6 @@ class _EditProductSheetState extends State<_EditProductSheet> {
   late final _quantityController = TextEditingController(
     text: widget.product.quantity.toString(),
   );
-  late final _imageUrlController = TextEditingController(
-    text: widget.product.imageUrl,
-  );
 
   /// Replacement cover photo picked in this sheet, if any.
   PickedPhoto? _newPhoto;
@@ -1239,7 +1227,6 @@ class _EditProductSheetState extends State<_EditProductSheet> {
       _descriptionController,
       _priceController,
       _quantityController,
-      _imageUrlController,
       ..._specValues.values,
     ]) {
       controller.dispose();
@@ -1268,7 +1255,7 @@ class _EditProductSheetState extends State<_EditProductSheet> {
         description: _descriptionController.text.trim(),
         price: double.parse(_priceController.text.trim()),
         quantity: int.parse(_quantityController.text.trim()),
-        imageUrl: _imageUrlController.text.trim(),
+        imageUrl: widget.product.imageUrl,
         newPhoto: _newPhoto,
         motorcycles: _fit.universal ? const [] : [..._fit.models, ..._unlisted],
         fitsAll: _fit.universal,
@@ -1451,29 +1438,6 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                   border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: 4),
-              TextFormField(
-                controller: _imageUrlController,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                decoration: InputDecoration(
-                  labelText: tr('Cover photo URL'),
-                  hintText: 'https://example.com/photo.jpg',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) {
-                  final trimmed = value?.trim() ?? '';
-                  // Older listings without a photo may stay that way here.
-                  if (trimmed.isEmpty) return null;
-                  final uri = Uri.tryParse(trimmed);
-                  if (uri == null ||
-                      uri.host.isEmpty ||
-                      (uri.scheme != 'http' && uri.scheme != 'https')) {
-                    return 'Enter a valid https image URL.';
-                  }
-                  return null;
-                },
-              ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _submit,
@@ -1557,7 +1521,7 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
     await _save(photo);
   }
 
-  Future<void> _save(PickedPhoto? photo) async {
+  Future<void> _save(PickedPhoto photo) async {
     setState(() => _busy = true);
     try {
       await widget.store.setShopBanner(
@@ -1565,13 +1529,8 @@ class _ShopPictureEditorState extends State<_ShopPictureEditor> {
         photo: photo,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              photo == null ? 'Shop picture removed.' : 'Shop picture saved.',
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Shop picture saved.')));
       }
     } catch (error) {
       _showError(error);
@@ -1729,22 +1688,17 @@ class _ShopLocationEditorState extends State<_ShopLocationEditor> {
     await _save(picked);
   }
 
-  Future<void> _save(LatLng? point) async {
+  Future<void> _save(LatLng point) async {
     setState(() => _busy = true);
     try {
       await widget.store.setShopLocation(
         ownerEmail: widget.ownerEmail,
-        latitude: point?.latitude,
-        longitude: point?.longitude,
+        latitude: point.latitude,
+        longitude: point.longitude,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: AppText(
-              point == null ? 'Shop location removed.' : 'Shop location saved.',
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: AppText('Shop location saved.')));
       }
     } catch (error) {
       if (mounted) {

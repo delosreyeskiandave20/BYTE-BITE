@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 
 import '../models/shop.dart';
 import 'cloudinary_photo_storage.dart';
-import 'facebook_link.dart';
 import 'item_specs.dart';
 import 'marketplace_link.dart';
 import 'owner_auth.dart';
@@ -527,7 +526,6 @@ class ShopStore extends ChangeNotifier {
     required String name,
     required String location,
     required String description,
-    String contact = '',
     String marketplaceUrl = '',
   }) async {
     final normalizedEmail = _normalizeEmail(ownerEmail);
@@ -558,14 +556,6 @@ class ShopStore extends ChangeNotifier {
       'Shop information',
       maxLength: _maxShopDescriptionLength,
     );
-    // The contact is the shop's Facebook page, saved as a clean link.
-    final contactError = validateFacebookLink(contact);
-    if (contactError != null) throw StateError(contactError);
-    final trimmedContact = _optionalText(
-      parseFacebookLink(contact)?.pageUrl ?? '',
-      'Facebook page',
-      maxLength: _maxLocationLength,
-    );
     final account = _requireSignedInOwner(normalizedEmail);
     final firestore = _firestore;
     final shopId = firestore == null ? normalizedEmail : account.uid;
@@ -581,7 +571,8 @@ class ShopStore extends ChangeNotifier {
       name: trimmedName,
       location: trimmedLocation,
       description: trimmedDescription,
-      contact: trimmedContact,
+      // Buyers chat in the app; an old contact link is kept but unused.
+      contact: existing?.contact ?? '',
       marketplaceUrl: cleanMarketplaceUrl,
       // Approval is kept only while the link stays the same. Without the
       // cloud there is no admin, so local demo links go live at once.
