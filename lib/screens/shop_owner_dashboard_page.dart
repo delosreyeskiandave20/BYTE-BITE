@@ -3,7 +3,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/misamis_occidental_places.dart' show shopProvince;
 import '../data/number_input.dart';
+import '../data/pin_address.dart';
+import '../data/shop_address.dart';
 import '../data/price_format.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
@@ -34,12 +37,16 @@ class ShopOwnerDashboardPage extends StatefulWidget {
     this.imageForUrl,
     this.specRows,
     this.locate,
+    this.lookUpAddress,
     super.key,
   });
 
   final ShopStore store;
   final String ownerEmail;
   final VoidCallback onDone;
+
+  /// Finds the address at the shop's map pin; swappable for tests.
+  final PinAddressLookup? lookUpAddress;
 
   /// Overrides for the Add Item page; tests pass these to avoid loading
   /// assets, the network and the device photo picker.
@@ -58,9 +65,7 @@ class ShopOwnerDashboardPage extends StatefulWidget {
 class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late final TextEditingController _locationController;
   late final TextEditingController _descriptionController;
-  late final TextEditingController _marketplaceController;
 
   bool _saving = false;
   bool _loadingShop = false;
@@ -75,12 +80,8 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     super.initState();
     final shop = widget.store.shopForOwner(widget.ownerEmail);
     _nameController = TextEditingController(text: shop?.name ?? '');
-    _locationController = TextEditingController(text: shop?.location ?? '');
     _descriptionController = TextEditingController(
       text: shop?.description ?? '',
-    );
-    _marketplaceController = TextEditingController(
-      text: shop?.marketplaceUrl ?? '',
     );
     _savedSignature = _currentSignature;
     if (shop == null && widget.store.isCloudConnected) {
@@ -90,9 +91,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
 
   String get _currentSignature => [
     _nameController.text,
-    _locationController.text,
     _descriptionController.text,
-    _marketplaceController.text,
   ].map((value) => value.trim()).join('\u0000');
 
   bool get _hasUnsavedChanges => _currentSignature != _savedSignature;
@@ -107,14 +106,8 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
       if (!mounted) return;
       if (shop != null) {
         if (_nameController.text.isEmpty) _nameController.text = shop.name;
-        if (_locationController.text.isEmpty) {
-          _locationController.text = shop.location;
-        }
         if (_descriptionController.text.isEmpty) {
           _descriptionController.text = shop.description;
-        }
-        if (_marketplaceController.text.isEmpty) {
-          _marketplaceController.text = shop.marketplaceUrl;
         }
       }
       _savedSignature = _currentSignature;
@@ -131,9 +124,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
   @override
   void dispose() {
     _nameController.dispose();
-    _locationController.dispose();
     _descriptionController.dispose();
-    _marketplaceController.dispose();
     super.dispose();
   }
 
@@ -144,15 +135,9 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
       await widget.store.saveShop(
         ownerEmail: widget.ownerEmail,
         name: _nameController.text,
-        location: _locationController.text,
+        location: _shopLocation,
         description: _descriptionController.text,
-        marketplaceUrl: _marketplaceController.text,
       );
-      // Show the cleaned-up links that were saved.
-      final saved = widget.store.shopForOwner(widget.ownerEmail);
-      if (saved != null) {
-        _marketplaceController.text = saved.marketplaceUrl;
-      }
       _savedSignature = _currentSignature;
       return true;
     } catch (error) {
@@ -160,6 +145,31 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
       return false;
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// The shop's address, which only ever comes from its map pin. Until the
+  /// pin is set, the province.
+  String get _shopLocation {
+    final saved = widget.store.shopForOwner(widget.ownerEmail)?.location;
+    return saved == null || saved.trim().isEmpty ? shopProvince : saved;
+  }
+
+  /// Saves the address found (or chosen) at the new map pin as the shop's
+  /// location, so the address always matches the pin.
+  Future<void> _setAddressFromPin(ShopAddress address) async {
+    final shop = widget.store.shopForOwner(widget.ownerEmail);
+    if (shop == null) return;
+    try {
+      // Only the address changes; unsaved edits in the form stay unsaved.
+      await widget.store.saveShop(
+        ownerEmail: widget.ownerEmail,
+        name: shop.name,
+        location: address.format(),
+        description: shop.description,
+      );
+    } catch (error) {
+      if (mounted) _showError(error, action: 'save the address');
     }
   }
 
@@ -171,7 +181,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     if (!saved && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: AppText('Fill in the shop name and location first.'),
+          content: AppText('Fill in the shop name first.'),
           backgroundColor: AppColors.danger,
         ),
       );
@@ -639,41 +649,13 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
                     );
                   },
                 ),
-                const AppText(
-                  'Shop profile',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 6),
-                const AppText(
-                  'Add your shop name, location, and details. Products you list will appear in the Shop tab.',
-                  style: TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 13,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _ShopPictureEditor(
-                  store: widget.store,
-                  ownerEmail: widget.ownerEmail,
-                  pickPhotos: widget.pickPhotos,
-                  describeError: _describeError,
-                  ensureShop: _ensureShopSaved,
-                ),
-                const SizedBox(height: 16),
-                _ShopLocationEditor(
-                  store: widget.store,
-                  ownerEmail: widget.ownerEmail,
-                  describeError: _describeError,
-                  ensureShop: _ensureShopSaved,
-                  locate: widget.locate,
-                ),
-                const SizedBox(height: 16),
                 Form(
                   key: _formKey,
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       TextFormField(
+                        key: const ValueKey('shop-name'),
                         controller: _nameController,
                         textCapitalization: TextCapitalization.words,
                         decoration: InputDecoration(
@@ -684,19 +666,25 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
                         validator: (value) =>
                             _requiredField(value, 'Shop name'),
                       ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _locationController,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(
-                          labelText: tr('Location'),
-                          helperText: tr('Required'),
-                          hintText: tr('City, province'),
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) => _requiredField(value, 'Location'),
+                      const SizedBox(height: 16),
+                      _ShopPictureEditor(
+                        store: widget.store,
+                        ownerEmail: widget.ownerEmail,
+                        pickPhotos: widget.pickPhotos,
+                        describeError: _describeError,
+                        ensureShop: _ensureShopSaved,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
+                      _ShopLocationEditor(
+                        store: widget.store,
+                        ownerEmail: widget.ownerEmail,
+                        describeError: _describeError,
+                        ensureShop: _ensureShopSaved,
+                        locate: widget.locate,
+                        lookUpAddress: widget.lookUpAddress,
+                        onPinSaved: _setAddressFromPin,
+                      ),
+                      const SizedBox(height: 16),
                       TextFormField(
                         controller: _descriptionController,
                         maxLines: 3,
@@ -1359,16 +1347,6 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                 },
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _brandController,
-                decoration: InputDecoration(
-                  label: requiredLabel(tr('Brand')),
-                  hintText: 'e.g. NGK, Yamaha, Koso',
-                  border: const OutlineInputBorder(),
-                ),
-                validator: (value) => _requiredField(value, 'Brand'),
-              ),
-              const SizedBox(height: 12),
               SegmentedButton<String>(
                 emptySelectionAllowed: true,
                 showSelectedIcon: false,
@@ -1475,11 +1453,9 @@ class _EditProductSheetState extends State<_EditProductSheet> {
                 maxLines: 3,
                 maxLength: 1000,
                 decoration: InputDecoration(
-                  label: requiredLabel(tr('Description or information')),
+                  labelText: tr('Description or information (optional)'),
                   border: const OutlineInputBorder(),
                 ),
-                validator: (value) =>
-                    _requiredField(value, 'Description or information'),
               ),
               const SizedBox(height: 16),
               FilledButton(
@@ -1695,12 +1671,20 @@ class _ShopLocationEditor extends StatefulWidget {
     required this.describeError,
     required this.ensureShop,
     this.locate,
+    this.lookUpAddress,
+    this.onPinSaved,
   });
+
+  /// Finds the address at the pin, shown in the picker.
+  final PinAddressLookup? lookUpAddress;
 
   final ShopStore store;
   final String ownerEmail;
   final String Function(Object error) describeError;
   final Future<LatLng> Function()? locate;
+
+  /// Called after a new pin is saved, with the address at the pin.
+  final Future<void> Function(ShopAddress address)? onPinSaved;
 
   /// Saves the shop details first when the shop is new. False when the
   /// details are not filled in yet.
@@ -1717,21 +1701,22 @@ class _ShopLocationEditorState extends State<_ShopLocationEditor> {
     if (!await widget.ensureShop() || !mounted) return;
     final shop = widget.store.shopForOwner(widget.ownerEmail);
     if (shop == null) return;
-    final picked = await Navigator.of(context).push<LatLng>(
+    final picked = await Navigator.of(context).push<PickedShopLocation>(
       MaterialPageRoute(
         builder: (_) => ShopLocationPicker(
           initial: shop.hasLocation
               ? LatLng(shop.latitude!, shop.longitude!)
               : null,
           locate: widget.locate,
+          lookUpAddress: widget.lookUpAddress,
         ),
       ),
     );
     if (picked == null || !mounted) return;
-    await _save(picked);
+    await _save(picked.point, picked.address);
   }
 
-  Future<void> _save(LatLng point) async {
+  Future<void> _save(LatLng point, ShopAddress address) async {
     setState(() => _busy = true);
     try {
       await widget.store.setShopLocation(
@@ -1743,6 +1728,7 @@ class _ShopLocationEditorState extends State<_ShopLocationEditor> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: AppText('Shop location saved.')));
       }
+      await widget.onPinSaved?.call(address);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1780,8 +1766,8 @@ class _ShopLocationEditorState extends State<_ShopLocationEditor> {
               const _RequiredTitle('Shop location', fontSize: 16),
               const SizedBox(height: 4),
               const AppText(
-                'Required. Pin your shop on the map so buyers can see exactly '
-                'where it is.',
+                'Required. Pin your shop on the map: its address is filled in '
+                'from the pin, so buyers see exactly where it is.',
                 style: TextStyle(color: AppColors.muted, fontSize: 13),
               ),
               const SizedBox(height: 10),
@@ -1797,6 +1783,27 @@ class _ShopLocationEditorState extends State<_ShopLocationEditor> {
                         interactive: false,
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.place_rounded,
+                        size: 18,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          shop.location,
+                          key: const ValueKey('shop-detected-address'),
+                          style: const TextStyle(
+                            color: AppColors.ink,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 10),
                 ],

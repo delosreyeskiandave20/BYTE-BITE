@@ -7,6 +7,9 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gm;
 import 'package:latlong2/latlong.dart';
 
+import '../data/misamis_occidental_places.dart';
+import '../data/pin_address.dart';
+import '../data/shop_address.dart';
 import '../l10n/app_text.dart';
 import '../models/shop.dart';
 import '../theme/app_theme.dart';
@@ -451,13 +454,29 @@ class _ShopMapPageState extends State<ShopMapPage> {
   }
 }
 
+/// The shop's pin and the address there.
+class PickedShopLocation {
+  const PickedShopLocation(this.point, this.address);
+  final LatLng point;
+  final ShopAddress address;
+}
+
 /// The seller places their shop's pin: the phone's location is found
-/// automatically (or the seller taps the map where the shop is). Returns the
-/// chosen spot, or null when cancelled.
+/// automatically (or the seller taps the map where the shop is). The address
+/// at the pin is found automatically; only when it cannot be found does the
+/// seller choose it. Returns the pin and address, or null when cancelled.
 class ShopLocationPicker extends StatefulWidget {
-  const ShopLocationPicker({this.initial, this.locate, super.key});
+  const ShopLocationPicker({
+    this.initial,
+    this.locate,
+    this.lookUpAddress,
+    super.key,
+  });
 
   final LatLng? initial;
+
+  /// Finds the address at the pin, shown under the map; swappable for tests.
+  final PinAddressLookup? lookUpAddress;
 
   /// Finds where the phone is now; swappable for tests.
   final Future<LatLng> Function()? locate;
@@ -479,10 +498,67 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
   late bool _locating = widget.initial == null;
   LocationException? _problem;
 
+  /// The address at [_pin]; null while it is being looked up.
+  PinAddress? _address;
+  LatLng? _addressFor;
+
+  /// Chosen by the seller when the address at the pin is not fully known.
+  String? _manualCity;
+  String? _manualBarangay;
+  final _manualPurok = TextEditingController();
+  int _manualRevision = 0;
+
+  /// The address could not be fully found here: the seller must choose it.
+  bool get _needsManual {
+    final found = _address;
+    if (found == null || found.outsideProvince) return false;
+    final address = found.address;
+    return address == null || address.city == null || address.barangay == null;
+  }
+
+  /// The address saved with the pin, or null while it is not known yet.
+  ShopAddress? get _finalAddress {
+    final found = _address;
+    if (found == null || found.outsideProvince) return null;
+    if (!_needsManual) return found.address;
+    if (_manualCity == null || _manualBarangay == null) return null;
+    return ShopAddress(
+      purok: _manualPurok.text,
+      barangay: _manualBarangay,
+      city: _manualCity,
+    );
+  }
+
+  /// Looks up the address at [pin], shown under the map.
+  Future<void> _lookUpAddress(LatLng pin) async {
+    if (_addressFor == pin) return;
+    setState(() {
+      _addressFor = pin;
+      _address = null;
+    });
+    final found = await (widget.lookUpAddress ?? lookUpPinAddress)(pin);
+    // Ignore an answer for a pin that has moved since.
+    if (!mounted || _addressFor != pin) return;
+    setState(() {
+      _address = found;
+      // Start the seller's choice from whatever was found.
+      final partial = found.address;
+      _manualRevision++;
+      _manualCity = partial?.city;
+      _manualBarangay = partial?.barangay;
+      _manualPurok.text = partial?.purok ?? '';
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.initial case final initial?) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _lookUpAddress(initial),
+      );
+    }
     // A shop with no pin yet: find where the phone is straight away.
     if (widget.initial == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _locate());
@@ -493,6 +569,7 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
+    _manualPurok.dispose();
     super.dispose();
   }
 
@@ -514,6 +591,7 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
       if (!mounted) return;
       setState(() => _pin = here);
       _controller.moveTo(here);
+      _lookUpAddress(here);
     } on LocationException catch (error) {
       if (mounted) setState(() => _problem = error);
     } finally {
@@ -536,12 +614,148 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
   void _placeByHand(LatLng point) {
     if (_locating || _pin != null) return;
     setState(() => _pin = point);
+    _lookUpAddress(point);
+  }
+
+  /// The address at the pin, or why it is not known.
+  Widget _addressLine() {
+    final found = _address;
+    final address = found?.address;
+    final String text;
+    var problem = false;
+    if (found == null) {
+      text = tr('Finding the address…');
+    } else if (found.outsideProvince) {
+      text = tr('This pin is outside Misamis Occidental.');
+      problem = true;
+    } else if (_needsManual) {
+      text = tr(
+        'We could not find the full address here. Please choose it below.',
+      );
+    } else if (address == null) {
+      text = '';
+    } else {
+      text = address.format();
+    }
+    return Container(
+      key: const ValueKey('pin-address'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: problem ? const Color(0xFFFDECEA) : AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          found == null
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(
+                  problem ? Icons.error_outline : Icons.place_rounded,
+                  size: 18,
+                  color: problem ? AppColors.danger : AppColors.primary,
+                ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: problem ? AppColors.danger : AppColors.ink,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// City, barangay and purok, chosen by the seller only when they could not
+  /// be found at the pin.
+  Widget _manualAddress() {
+    final barangays = _manualCity == null
+        ? const <String>[]
+        : misamisOccidentalBarangays[_manualCity]!;
+    InputDecoration field(Widget label, {String? hint}) => InputDecoration(
+      label: label,
+      hintText: hint,
+      isDense: true,
+      border: const OutlineInputBorder(),
+    );
+    Widget required(String text) => Text.rich(
+      TextSpan(
+        text: tr(text),
+        children: const [
+          TextSpan(
+            text: ' *',
+            style: TextStyle(color: AppColors.danger),
+          ),
+        ],
+      ),
+    );
+    return Column(
+      key: const ValueKey('manual-address'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<String>(
+          key: ValueKey('manual-city-$_manualRevision'),
+          initialValue: _manualCity,
+          isExpanded: true,
+          menuMaxHeight: 360,
+          decoration: field(required('City / Municipality')),
+          items: [
+            for (final city in misamisOccidentalBarangays.keys)
+              DropdownMenuItem(value: city, child: Text(city)),
+          ],
+          onChanged: (city) => setState(() {
+            if (city != _manualCity) _manualBarangay = null;
+            _manualCity = city;
+          }),
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          key: ValueKey('manual-barangay-$_manualCity-$_manualRevision'),
+          initialValue: _manualBarangay,
+          isExpanded: true,
+          menuMaxHeight: 360,
+          decoration: field(
+            required('Barangay'),
+            hint: _manualCity == null ? tr('Choose the city first') : null,
+          ),
+          items: [
+            for (final barangay in barangays)
+              DropdownMenuItem(value: barangay, child: Text(barangay)),
+          ],
+          onChanged: _manualCity == null
+              ? null
+              : (barangay) => setState(() => _manualBarangay = barangay),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          key: const ValueKey('manual-purok'),
+          controller: _manualPurok,
+          textCapitalization: TextCapitalization.words,
+          maxLength: 40,
+          decoration: field(
+            Text(tr('Purok (optional)')),
+            hint: tr('e.g. Purok 3'),
+          ).copyWith(counterText: ''),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 10),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final problem = _problem;
     final pin = _pin;
+    final address = _finalAddress;
     return Scaffold(
       backgroundColor: AppColors.paper,
       appBar: AppBar(
@@ -615,81 +829,94 @@ class _ShopLocationPickerState extends State<ShopLocationPicker>
           ),
           SafeArea(
             top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (problem != null) ...[
-                    Text(
-                      tr(problem.message),
-                      key: const ValueKey('location-error'),
-                      style: const TextStyle(
-                        color: AppColors.danger,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    FilledButton.tonalIcon(
-                      key: const ValueKey('fix-location'),
-                      onPressed: _fixProblem,
-                      icon: Icon(
-                        problem.kind == LocationProblem.serviceOff
-                            ? Icons.location_on_outlined
-                            : problem.kind == LocationProblem.deniedForever
-                            ? Icons.settings_outlined
-                            : Icons.my_location_rounded,
-                        size: 18,
-                      ),
-                      label: AppText(switch (problem.kind) {
-                        LocationProblem.serviceOff => 'Turn on Location',
-                        LocationProblem.deniedForever => 'Open app settings',
-                        _ => 'Try again',
-                      }),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  if (problem == null || pin != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: AppText(
-                        pin == null
-                            ? 'Tap the map where your shop is to place the pin.'
-                            : 'The pin stays on your shop. Drag the map to look '
-                                  'around it.',
-                        key: const ValueKey('pin-hint'),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (problem != null) ...[
+                      Text(
+                        tr(problem.message),
+                        key: const ValueKey('location-error'),
                         style: const TextStyle(
-                          color: AppColors.muted,
+                          color: AppColors.danger,
                           fontSize: 13,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    )
-                  else
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: AppText(
-                        'Or tap the map where your shop is to place the pin.',
-                        style: TextStyle(color: AppColors.muted, fontSize: 13),
+                      const SizedBox(height: 8),
+                      FilledButton.tonalIcon(
+                        key: const ValueKey('fix-location'),
+                        onPressed: _fixProblem,
+                        icon: Icon(
+                          problem.kind == LocationProblem.serviceOff
+                              ? Icons.location_on_outlined
+                              : problem.kind == LocationProblem.deniedForever
+                              ? Icons.settings_outlined
+                              : Icons.my_location_rounded,
+                          size: 18,
+                        ),
+                        label: AppText(switch (problem.kind) {
+                          LocationProblem.serviceOff => 'Turn on Location',
+                          LocationProblem.deniedForever => 'Open app settings',
+                          _ => 'Try again',
+                        }),
                       ),
+                      const SizedBox(height: 10),
+                    ],
+                    if (pin != null && !_locating) _addressLine(),
+                    if (pin != null && !_locating && _needsManual)
+                      _manualAddress(),
+                    if (problem == null || pin != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: AppText(
+                          pin == null
+                              ? 'Tap the map where your shop is to place the pin.'
+                              : 'The pin stays on your shop. Drag the map to look '
+                                    'around it.',
+                          key: const ValueKey('pin-hint'),
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      )
+                    else
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 10),
+                        child: AppText(
+                          'Or tap the map where your shop is to place the pin.',
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    if (problem == null)
+                      OutlinedButton.icon(
+                        key: const ValueKey('use-current-location'),
+                        onPressed: _locating ? null : _locate,
+                        icon: const Icon(Icons.my_location_rounded, size: 18),
+                        label: const AppText('Find my location again'),
+                      ),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      key: const ValueKey('save-shop-location'),
+                      onPressed: _locating || pin == null || address == null
+                          ? null
+                          : () =>
+                                Navigator.of(context)
+                                    .pop(PickedShopLocation(pin, address)),
+                      icon: const Icon(Icons.check_rounded, size: 18),
+                      label: const AppText('Save this location'),
                     ),
-                  if (problem == null)
-                    OutlinedButton.icon(
-                      key: const ValueKey('use-current-location'),
-                      onPressed: _locating ? null : _locate,
-                      icon: const Icon(Icons.my_location_rounded, size: 18),
-                      label: const AppText('Find my location again'),
-                    ),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    key: const ValueKey('save-shop-location'),
-                    onPressed: _locating || pin == null
-                        ? null
-                        : () => Navigator.of(context).pop(pin),
-                    icon: const Icon(Icons.check_rounded, size: 18),
-                    label: const AppText('Save this location'),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

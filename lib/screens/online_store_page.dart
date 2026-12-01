@@ -3,7 +3,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/online_stores.dart';
 import '../data/price_format.dart';
-import '../models/shop.dart';
 import '../theme/app_theme.dart';
 import '../widgets/marketplace_logo.dart';
 import '../l10n/app_text.dart';
@@ -16,23 +15,6 @@ Future<void> openOnlineStoreLink(BuildContext context, Uri uri) async {
       const SnackBar(content: AppText('Could not open the store.')),
     );
   }
-}
-
-/// A MotoScan shop whose approved Shopee/Lazada link sends buyers to the
-/// marketplace, as an [OnlineStore] of its in-stock items; null otherwise.
-OnlineStore? onlineStoreForShop(Shop shop) {
-  final link = shop.liveMarketplaceLink;
-  if (link == null) return null;
-  return OnlineStore(
-    name: shop.name,
-    marketplace: link.marketplace,
-    slug: link.slug,
-    fromSeller: true,
-    items: [
-      for (final product in shop.products)
-        if (product.isAvailable) OnlineStoreItem(product.name, product.price),
-    ],
-  );
 }
 
 /// One Shopee or Lazada store and the items it lists. Buying happens on the
@@ -125,10 +107,8 @@ class _StoreHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      store.fromSeller
-                          ? '${store.items.length} items · listed by the seller'
-                          : '${store.items.length} items · prices as of '
-                                '$onlineStoresCheckedOn',
+                      '${store.items.length} items · prices as of '
+                      '$onlineStoresCheckedOn',
                       style: const TextStyle(
                         color: AppColors.muted,
                         fontSize: AppType.caption,
@@ -419,17 +399,6 @@ class OnlineStoresSection extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                if (entry.store.fromSeller) ...[
-                                  const SizedBox(width: 4),
-                                  Tooltip(
-                                    message: tr('Seller on MotoScan'),
-                                    child: Icon(
-                                      Icons.verified_rounded,
-                                      size: 16,
-                                      color: AppColors.success,
-                                    ),
-                                  ),
-                                ],
                               ],
                             ),
                             const SizedBox(height: 4),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/data/pin_address.dart';
 import 'package:flutter_application_1/data/saved_shop.dart';
+import 'package:flutter_application_1/data/shop_address.dart';
 import 'package:flutter_application_1/data/shop_store.dart';
 import 'package:flutter_application_1/screens/shop_browse_pages.dart';
 import 'package:flutter_application_1/screens/shop_owner_dashboard_page.dart';
@@ -13,6 +15,11 @@ import 'fake_owner_auth.dart';
 
 const _owner = 'pin@motoscan.test';
 const _shopSpot = LatLng(8.4851, 123.8048);
+
+/// The address found at any pin in these tests.
+Future<PinAddress> _foundAddress(LatLng _) async => const PinAddress.found(
+  ShopAddress(barangay: 'Poblacion I', city: 'Oroquieta City'),
+);
 
 Future<ShopStore> _storeWithShop() async {
   final store = ShopStore(ownerAuth: FakeOwnerAuth());
@@ -142,6 +149,7 @@ void main() {
           store: store,
           ownerEmail: _owner,
           onDone: () {},
+          lookUpAddress: _foundAddress,
           locate: () async {
             asked++;
             return _shopSpot;
@@ -206,7 +214,7 @@ void main() {
   });
 
   testWidgets('dragging the map does not move a found pin', (tester) async {
-    LatLng? saved;
+    PickedShopLocation? saved;
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -214,10 +222,12 @@ void main() {
             body: Center(
               child: ElevatedButton(
                 onPressed: () async {
-                  saved = await Navigator.of(context).push<LatLng>(
+                  saved = await Navigator.of(context).push<PickedShopLocation>(
                     MaterialPageRoute(
-                      builder: (_) =>
-                          ShopLocationPicker(locate: () async => _shopSpot),
+                      builder: (_) => ShopLocationPicker(
+                        locate: () async => _shopSpot,
+                        lookUpAddress: _foundAddress,
+                      ),
                     ),
                   );
                 },
@@ -240,7 +250,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('save-shop-location')));
     await tester.pumpAndSettle();
-    expect(saved, _shopSpot);
+    expect(saved!.point, _shopSpot);
   });
 
   testWidgets('without GPS the seller taps the map to place the pin', (
@@ -249,6 +259,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ShopLocationPicker(
+          lookUpAddress: _foundAddress,
           locate: () async => throw const LocationException(
             'Could not find your location. Move the map to your shop instead.',
           ),

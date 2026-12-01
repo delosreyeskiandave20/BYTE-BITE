@@ -7,9 +7,6 @@ import 'package:flutter/services.dart';
 /// saved on their own item and never change this table.
 const itemSpecsAssetPath = 'assets/data/item_specs.csv';
 
-/// Text shown for a value the master table marks as unknown ("—").
-const itemSpecUnknownHint = 'Not available, please type it in';
-
 /// The categories offered by Add Item, always in this order.
 const itemCategories = <String>[
   'Engine',
@@ -73,14 +70,6 @@ class ItemSpecRow {
   final Map<ItemSpecField, ItemSpecValue> values;
 
   ItemSpecValue? valueOf(ItemSpecField field) => values[field];
-
-  /// "Belt (CVT) no chain" marks a scooter, which has a drive belt instead
-  /// of a chain and sprockets.
-  bool get isScooter =>
-      values[ItemSpecField.chainSprockets]?.value.toLowerCase().startsWith(
-        'belt',
-      ) ??
-      false;
 }
 
 /// Parses the master CSV. Cells never contain commas, so a plain split is

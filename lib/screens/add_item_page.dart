@@ -25,9 +25,6 @@ const maxCustomPartLength = 60;
 const allowedItemPhotoTypes = {'jpg', 'jpeg', 'png', 'webp'};
 
 /// Shown when a pasted link does not load as an image.
-const notAnImageMessage =
-    'This link is not an image. Please check the URL or upload a photo '
-    'instead.';
 
 /// Picks photos from the camera or gallery. Swappable for tests.
 typedef ItemPhotoPicker = Future<List<PickedPhoto>> Function(
@@ -177,25 +174,18 @@ class _AddItemPageState extends State<AddItemPage> {
   // Step 3.
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _brand = TextEditingController();
   final _price = TextEditingController();
   final _quantity = TextEditingController();
   final _description = TextEditingController();
-  final _url = TextEditingController();
   String? _prefilledName;
   String? _condition;
   MotorcycleFit _fit = const MotorcycleFit();
   final List<ItemPhoto> _photos = [];
   final Map<String, TextEditingController> _specValues = {};
-  bool _urlOpen = false;
-  bool _checkingUrl = false;
-  String? _urlError;
   bool _triedToPost = false;
 
   final _photosKey = GlobalKey();
   final _nameKey = GlobalKey();
-  final _brandKey = GlobalKey();
-  final _descriptionKey = GlobalKey();
   final _conditionKey = GlobalKey();
   final _priceKey = GlobalKey();
   final _fitKey = GlobalKey();
@@ -220,11 +210,9 @@ class _AddItemPageState extends State<AddItemPage> {
     for (final controller in [
       _customPart,
       _name,
-      _brand,
       _price,
       _quantity,
       _description,
-      _url,
       ..._specValues.values,
     ]) {
       controller.dispose();
@@ -387,54 +375,6 @@ class _AddItemPageState extends State<AddItemPage> {
   ImageProvider _imageForUrl(String url) =>
       widget.imageForUrl?.call(url) ?? NetworkImage(url);
 
-  /// True when [provider] decodes as an image within 15 seconds.
-  Future<bool> _loadsAsImage(ImageProvider provider) {
-    final done = Completer<bool>();
-    final stream = provider.resolve(createLocalImageConfiguration(context));
-    late final ImageStreamListener listener;
-    listener = ImageStreamListener(
-      (_, _) {
-        if (!done.isCompleted) done.complete(true);
-      },
-      onError: (_, _) {
-        if (!done.isCompleted) done.complete(false);
-      },
-    );
-    stream.addListener(listener);
-    return done.future
-        .timeout(const Duration(seconds: 15), onTimeout: () => false)
-        .whenComplete(() => stream.removeListener(listener));
-  }
-
-  Future<void> _addUrl() async {
-    final url = _url.text.trim();
-    final uri = Uri.tryParse(url);
-    if (!url.startsWith('https://') || uri == null || uri.host.isEmpty) {
-      setState(() => _urlError = 'The link must start with https://');
-      return;
-    }
-    if (_photos.any((photo) => photo.url == url)) {
-      setState(() => _urlError = 'This link is already added.');
-      return;
-    }
-    setState(() {
-      _checkingUrl = true;
-      _urlError = null;
-    });
-    final ok = await _loadsAsImage(_imageForUrl(url));
-    if (!mounted) return;
-    setState(() {
-      _checkingUrl = false;
-      if (!ok) {
-        _urlError = notAnImageMessage;
-      } else if (_photos.length < maxItemPhotos) {
-        _photos.add(ItemPhoto.link(url));
-        _url.clear();
-        _urlOpen = false;
-      }
-    });
-  }
-
   void _setCover(int index) {
     setState(() => _photos.insert(0, _photos.removeAt(index)));
   }
@@ -476,13 +416,6 @@ class _AddItemPageState extends State<AddItemPage> {
   String? _nameError(String? value) =>
       (value?.trim().isEmpty ?? true) ? 'Please type a product name.' : null;
 
-  String? _brandError(String? value) =>
-      (value?.trim().isEmpty ?? true) ? 'Please type the brand.' : null;
-
-  String? _descriptionError(String? value) => (value?.trim().isEmpty ?? true)
-      ? 'Please tell buyers about the item.'
-      : null;
-
   String? _priceError(String? value) => NumberInput.priceError(value);
 
   String? _quantityError(String? value) =>
@@ -491,23 +424,19 @@ class _AddItemPageState extends State<AddItemPage> {
   bool get _isComplete =>
       _photos.isNotEmpty &&
       _nameError(_name.text) == null &&
-      _brandError(_brand.text) == null &&
       _condition != null &&
       _priceError(_price.text) == null &&
       _quantityError(_quantity.text) == null &&
-      _descriptionError(_description.text) == null &&
       _fit.isValid;
 
   /// The first section with a problem, in form order.
   GlobalKey? get _firstError {
     if (_nameError(_name.text) != null) return _nameKey;
-    if (_brandError(_brand.text) != null) return _brandKey;
     if (_condition == null) return _conditionKey;
     if (_priceError(_price.text) != null ||
         _quantityError(_quantity.text) != null) {
       return _priceKey;
     }
-    if (_descriptionError(_description.text) != null) return _descriptionKey;
     if (_photos.isEmpty) return _photosKey;
     if (!_fit.isValid) return _fitKey;
     return null;
@@ -544,7 +473,7 @@ class _AddItemPageState extends State<AddItemPage> {
         part: _part,
         isCustomPart: _isCustom,
         name: _name.text.trim(),
-        brand: _brand.text.trim(),
+        brand: '',
         condition: _condition!,
         price: double.parse(_price.text.trim()),
         quantity: int.parse(_quantity.text.trim()),
@@ -803,22 +732,6 @@ class _AddItemPageState extends State<AddItemPage> {
             validator: _nameError,
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 14),
-          KeyedSubtree(
-            key: _brandKey,
-            child: TextFormField(
-              key: const ValueKey('add-item-brand'),
-              controller: _brand,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                label: requiredLabel(tr('Brand')),
-                hintText: 'e.g. NGK, Yamaha, Koso',
-                border: const OutlineInputBorder(),
-              ),
-              validator: _brandError,
-              onChanged: (_) => setState(() {}),
-            ),
-          ),
           const SizedBox(height: 18),
           _conditionSection(),
           const SizedBox(height: 18),
@@ -870,13 +783,8 @@ class _AddItemPageState extends State<AddItemPage> {
             controller: _description,
             maxLines: 4,
             maxLength: 1000,
-            validator: _descriptionError,
-            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              label: KeyedSubtree(
-                key: _descriptionKey,
-                child: requiredLabel(tr('Information')),
-              ),
+              labelText: tr('Information (optional)'),
               hintText:
                   'Tell buyers about the item: size, color, any defects, '
                   "what's included.",
@@ -951,9 +859,6 @@ class _AddItemPageState extends State<AddItemPage> {
   Widget _photosSection() {
     final full = _photos.length >= maxItemPhotos;
     final missing = _triedToPost && _photos.isEmpty;
-    // Once the seller pastes image links, the upload box is hidden.
-    final usingLinks = _urlOpen || _photos.any((photo) => photo.url != null);
-    final canUpload = widget.canUploadPhotos && !usingLinks;
     return Column(
       key: _photosKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -963,95 +868,39 @@ class _AddItemPageState extends State<AddItemPage> {
           required: true,
           helper: 'Add at least 1 clear photo of the actual item.',
         ),
-        if (canUpload || _photos.isNotEmpty || _checkingUrl)
-          Material(
-            key: const ValueKey('add-item-photo-box'),
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              side: BorderSide(
-                color: missing ? AppColors.danger : AppColors.lineStrong,
-                width: missing ? 1.5 : 1,
-              ),
+        Material(
+          key: const ValueKey('add-item-photo-box'),
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            side: BorderSide(
+              color: missing ? AppColors.danger : AppColors.lineStrong,
+              width: missing ? 1.5 : 1,
             ),
-            clipBehavior: Clip.antiAlias,
-            child: _photos.isEmpty && !_checkingUrl
-                // Empty: the whole box opens the camera or gallery.
-                ? InkWell(
-                    key: const ValueKey('add-item-add-photo'),
-                    onTap: _addPhotos,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 22),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.add_a_photo_outlined,
-                            color: AppColors.primary,
-                            size: 30,
-                          ),
-                          SizedBox(height: 6),
-                          AppText(
-                            'Add photos',
-                            style: TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          AppText(
-                            'Camera or gallery · JPG, PNG, WEBP · 10 MB max',
-                            style: TextStyle(
-                              color: AppColors.muted,
-                              fontSize: AppType.micro,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                // With photos: the thumbnails sit inside the box, followed
-                // by a small tile to add more.
-                : Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: _photos.isEmpty
+              // Empty: the whole box opens the camera or gallery.
+              ? InkWell(
+                  key: const ValueKey('add-item-add-photo'),
+                  onTap: _addPhotos,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 22),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SizedBox(
-                          height: 96,
-                          child: ReorderableListView.builder(
-                            key: const ValueKey('add-item-photos'),
-                            scrollDirection: Axis.horizontal,
-                            itemCount: _photos.length,
-                            onReorderItem: _reorderPhotos,
-                            footer: _checkingUrl
-                                ? _LinkPreviewTile(
-                                    image: _imageForUrl(_url.text.trim()),
-                                  )
-                                : canUpload && !full
-                                ? _AddMoreTile(onTap: _addPhotos)
-                                : null,
-                            itemBuilder: (context, index) {
-                              final photo = _photos[index];
-                              return Padding(
-                                key: ObjectKey(photo),
-                                padding: const EdgeInsets.only(right: 10),
-                                child: _PhotoTile(
-                                  key: ValueKey('add-item-photo-$index'),
-                                  image: photo.upload != null
-                                      ? MemoryImage(photo.upload!.bytes)
-                                      : _imageForUrl(photo.url!),
-                                  isCover: index == 0,
-                                  onRemove: () =>
-                                      setState(() => _photos.removeAt(index)),
-                                  onSetCover: index == 0
-                                      ? null
-                                      : () => _setCover(index),
-                                ),
-                              );
-                            },
-                          ),
+                        Icon(
+                          Icons.add_a_photo_outlined,
+                          color: AppColors.primary,
+                          size: 30,
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${_photos.length} of $maxItemPhotos · '
-                          'drag to reorder',
-                          style: const TextStyle(
+                        SizedBox(height: 6),
+                        AppText(
+                          'Add photos',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        AppText(
+                          'Camera or gallery · JPG, PNG, WEBP · 10 MB max',
+                          style: TextStyle(
                             color: AppColors.muted,
                             fontSize: AppType.micro,
                           ),
@@ -1059,79 +908,56 @@ class _AddItemPageState extends State<AddItemPage> {
                       ],
                     ),
                   ),
-          ),
-        if (!full && !_urlOpen)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const ValueKey('add-item-url-open'),
-              onPressed: () => setState(() => _urlOpen = true),
-              icon: const Icon(Icons.link),
-              label: Text(
-                usingLinks
-                    ? 'Add another image URL'
-                    : 'No photo? Paste an image URL',
-              ),
-            ),
-          ),
-        // Lets the seller go back to uploading while no link is added yet.
-        if (_urlOpen &&
-            widget.canUploadPhotos &&
-            !_checkingUrl &&
-            !_photos.any((photo) => photo.url != null))
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const ValueKey('add-item-upload-instead'),
-              onPressed: () => setState(() {
-                _urlOpen = false;
-                _urlError = null;
-                _url.clear();
-              }),
-              icon: const Icon(Icons.add_a_photo_outlined),
-              label: const AppText('Upload photos instead'),
-            ),
-          ),
-        if (!full && _urlOpen) ...[
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('add-item-image-url'),
-                  controller: _url,
-                  keyboardType: TextInputType.url,
-                  autocorrect: false,
-                  enabled: !_checkingUrl,
-                  decoration: InputDecoration(
-                    labelText: tr('Image URL'),
-                    hintText: 'https://example.com/photo.jpg',
-                    errorText: _urlError,
-                    errorMaxLines: 3,
-                    border: const OutlineInputBorder(),
+                )
+              // With photos: the thumbnails sit inside the box, followed
+              // by a small tile to add more.
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        height: 96,
+                        child: ReorderableListView.builder(
+                          key: const ValueKey('add-item-photos'),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _photos.length,
+                          onReorderItem: _reorderPhotos,
+                          footer: full ? null : _AddMoreTile(onTap: _addPhotos),
+                          itemBuilder: (context, index) {
+                            final photo = _photos[index];
+                            return Padding(
+                              key: ObjectKey(photo),
+                              padding: const EdgeInsets.only(right: 10),
+                              child: _PhotoTile(
+                                key: ValueKey('add-item-photo-$index'),
+                                image: photo.upload != null
+                                    ? MemoryImage(photo.upload!.bytes)
+                                    : _imageForUrl(photo.url!),
+                                isCover: index == 0,
+                                onRemove: () =>
+                                    setState(() => _photos.removeAt(index)),
+                                onSetCover: index == 0
+                                    ? null
+                                    : () => _setCover(index),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${_photos.length} of $maxItemPhotos · '
+                        'drag to reorder',
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: AppType.micro,
+                        ),
+                      ),
+                    ],
                   ),
-                  onSubmitted: (_) => _addUrl(),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: FilledButton.tonal(
-                  key: const ValueKey('add-item-url-add'),
-                  onPressed: _checkingUrl ? null : _addUrl,
-                  child: _checkingUrl
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const AppText('Add'),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
         if (missing) _errorLine('Please add at least 1 photo'),
       ],
     );
@@ -1345,45 +1171,6 @@ class _PartTile extends StatelessWidget {
               : null,
           onTap: onTap,
         ),
-      ),
-    );
-  }
-}
-
-/// The pasted link's image, shown inside the photo box while it loads.
-class _LinkPreviewTile extends StatelessWidget {
-  const _LinkPreviewTile({required this.image});
-
-  final ImageProvider image;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      key: const ValueKey('add-item-link-preview'),
-      width: 96,
-      height: 96,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            child: Image(
-              image: image,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                color: AppColors.noticeSoft,
-                child: const Icon(Icons.broken_image_outlined),
-              ),
-            ),
-          ),
-          const Center(
-            child: SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.4),
-            ),
-          ),
-        ],
       ),
     );
   }

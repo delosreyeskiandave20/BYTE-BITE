@@ -76,6 +76,26 @@ Finder _motorcycleImage(String assetName) => find.byWidgetPredicate(
   (widget) => widget is Image && _assetNameOf(widget.image) == assetName,
 );
 
+/// Every choice in the maintenance catalog.
+int get maintenanceChoiceCount => maintenanceGroups.fold<int>(
+  0,
+  (total, group) =>
+      total +
+      group.itemChoices.values.fold<int>(0, (n, choices) => n + choices.length),
+);
+
+/// Every choice in the accessories catalog.
+int get accessoryChoiceCount => accessoryGroups.fold<int>(
+  0,
+  (total, group) => total + group.itemChoices[group.title]!.length,
+);
+
+/// Every part listed for one motorcycle variant.
+int partCountOf(VehiclePartsVariant variant) => variant.categories.fold(
+  0,
+  (total, category) => total + category.parts.length,
+);
+
 void main() {
   testWidgets('home app bar fits a narrow web viewport', (
     WidgetTester tester,
@@ -241,7 +261,7 @@ void main() {
 
       expect(catalog, hasLength(69));
       expect(
-        catalog.fold<int>(0, (total, vehicle) => total + vehicle.partCount),
+        catalog.fold<int>(0, (total, vehicle) => total + partCountOf(vehicle)),
         5225,
       );
       final beat = catalog.firstWhere(
@@ -250,7 +270,7 @@ void main() {
             vehicle.model == 'Beat' &&
             vehicle.variant == 'Playful',
       );
-      expect(beat.partCount, 76);
+      expect(partCountOf(beat), 76);
       expect(beat.categories, hasLength(5));
       expect(beat.categories.first.name, 'Engine');
       expect(beat.categories.first.parts.first, 'Engine oil');
@@ -509,7 +529,7 @@ void main() {
     await store.saveShop(
       ownerEmail: 'test-owner@example.com',
       name: 'Test Parts Shop',
-      location: 'Cebu City, Cebu',
+      location: 'Purok 3, Brgy. Apil, Oroquieta City, Misamis Occidental',
       description: '',
     );
     // A shop picture and map pin are required before adding items.
@@ -566,10 +586,6 @@ void main() {
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Product name *'),
       'Brake lever',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('add-item-brand')),
-      'Koso',
     );
     await tester.enterText(
       find.byKey(const ValueKey('add-item-description')),
@@ -634,7 +650,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('The new photo uploads when you save.'), findsOneWidget);
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Description or information *'),
+      find.widgetWithText(
+        TextFormField,
+        'Description or information (optional)',
+      ),
       'Replacement brake lever.',
     );
     await tester.enterText(
@@ -1119,7 +1138,7 @@ void main() {
   testWidgets('maintenance groups sit in a sideways row above the choices', (
     WidgetTester tester,
   ) async {
-    final store = TemporaryShopStore();
+    final store = ShopStore();
     addTearDown(store.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -1146,7 +1165,7 @@ void main() {
   });
 
   test('demo shop products show bundled photos', () async {
-    final store = TemporaryShopStore();
+    final store = ShopStore();
     addTearDown(store.dispose);
     final demo = store.shops.singleWhere(
       (shop) => shop.name == 'MotoScan Demo Parts',
@@ -1174,7 +1193,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final store = TemporaryShopStore();
+    final store = ShopStore();
     addTearDown(store.dispose);
     const vehicle = VehiclePartsVariant(
       brand: 'Honda',
@@ -1536,7 +1555,7 @@ void main() {
             .singleWhere((category) => category.name == 'Body')
             .parts;
 
-        expect(click125.partCount, 76);
+        expect(partCountOf(click125), 76);
         final folder = variant == 'Smart Edition'
             ? 'click125_smart_edition'
             : 'click125_street';
@@ -1589,7 +1608,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: BuyOptionsButton(
-            store: TemporaryShopStore(),
+            store: ShopStore(),
             productQuery: 'Universal phone holder',
           ),
         ),

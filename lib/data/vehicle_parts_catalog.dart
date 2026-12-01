@@ -43,9 +43,6 @@ class VehiclePartsVariant {
   final String variant;
   final List<VehiclePartsCategory> categories;
 
-  int get partCount =>
-      categories.fold(0, (total, category) => total + category.parts.length);
-
   factory VehiclePartsVariant.fromJson(Object? value) {
     final json = _jsonObject(value, 'vehicle');
     final categoriesValue = json['categories'];

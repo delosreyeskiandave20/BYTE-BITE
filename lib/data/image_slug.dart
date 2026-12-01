@@ -7,10 +7,6 @@ String imageSlug(String name) => name
     .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
     .replaceAll(RegExp(r'^_+|_+$'), '');
 
-/// File name (without extension) a design item's photo must use in
-/// `assets/design/`.
-String designImageSlug(String item) => imageSlug(item);
-
 /// File name (without extension) a maintenance choice's photo must use in
 /// `assets/maintenance/`.
 ///

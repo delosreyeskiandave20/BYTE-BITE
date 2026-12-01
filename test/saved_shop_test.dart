@@ -41,7 +41,6 @@ Shop _shop({double price = 450, int quantity = 3}) => Shop(
   name: 'Counter Moto Parts',
   location: 'Oroquieta City',
   description: '',
-  contact: '0917 000 0000',
   isVerified: true,
   products: [
     ShopProduct(
@@ -100,7 +99,6 @@ void main() {
     expect(shop.name, 'Counter Moto Parts');
     expect(shop.products.map((p) => p.name), ['Brake pads', 'Spark plug']);
     expect(shop.products.first.price, 450);
-    expect(shop.contact, '0917 000 0000');
   });
 
   test('a changed price is saved again', () async {

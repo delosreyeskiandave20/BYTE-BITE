@@ -36,7 +36,7 @@ Future<ShopStore> _storeWithShop({bool saveShop = true}) async {
     await store.saveShop(
       ownerEmail: _owner,
       name: 'Banner Moto',
-      location: 'Oroquieta City, Misamis Occidental',
+      location: 'Purok 3, Brgy. Apil, Oroquieta City, Misamis Occidental',
       description: '',
     );
   }
@@ -134,9 +134,7 @@ void main() {
     );
   });
 
-  testWidgets('a new shop needs its name and location before a picture', (
-    tester,
-  ) async {
+  testWidgets('a new shop needs its name before a picture', (tester) async {
     final store = await _storeWithShop(saveShop: false);
     addTearDown(store.dispose);
 
@@ -158,10 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('shop-picture-change')));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Fill in the shop name and location first.'),
-      findsOneWidget,
-    );
+    expect(find.text('Fill in the shop name first.'), findsOneWidget);
     expect(store.shopForOwner(_owner), isNull);
   });
 

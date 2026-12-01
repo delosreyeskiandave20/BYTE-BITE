@@ -44,7 +44,6 @@ const _androidDebugToken = String.fromEnvironment(
 /// initialization is skipped and the app runs against the in-memory demo store.
 class FirebaseBootstrap {
   static bool _initialized = false;
-  static bool _appCheckEnabled = false;
 
   /// Name of the second Firebase app used only for buyer chat.
   static const chatAppName = 'buyer-chat';
@@ -58,9 +57,6 @@ class FirebaseBootstrap {
 
   /// Whether a Firebase app was successfully initialized in this process.
   static bool get isInitialized => _initialized;
-
-  /// Whether Firebase App Check is enforcing requests in this process.
-  static bool get isAppCheckEnabled => _appCheckEnabled;
 
   static Future<void> initialize() async {
     if (Firebase.apps.isNotEmpty) {
@@ -152,7 +148,6 @@ class FirebaseBootstrap {
           );
         }
       }
-      _appCheckEnabled = true;
       debugPrint('App Check activated.');
     } catch (error) {
       debugPrint('App Check activation failed: $error. Continuing without it.');

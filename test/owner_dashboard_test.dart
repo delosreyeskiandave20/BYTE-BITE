@@ -23,7 +23,7 @@ Future<ShopStore> _storeWithShop({
   await store.saveShop(
     ownerEmail: email,
     name: 'Test Parts Shop',
-    location: 'Cebu City, Cebu',
+    location: 'Purok 3, Brgy. Apil, Oroquieta City, Misamis Occidental',
     description: 'Parts for every ride.',
   );
   // The map pin is required before the shop is done.

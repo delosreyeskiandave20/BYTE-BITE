@@ -1,8 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/painting.dart';
 
-import '../data/marketplace_link.dart';
-
 /// Category assigned to a product created without one.
 const defaultShopProductCategory = 'Parts';
 
@@ -204,9 +202,6 @@ class Shop {
     required this.location,
     required this.description,
     required this.products,
-    this.contact = '',
-    this.marketplaceUrl = '',
-    this.marketplaceApproved = false,
     this.isVerified = false,
     this.lastEditedAt,
     this.bannerUrl = '',
@@ -225,21 +220,6 @@ class Shop {
   final String name;
   final String location;
   final String description;
-
-  /// An old contact link some shops saved before chat was added. No longer
-  /// shown or edited: buyers message shops in the app.
-  final String contact;
-
-  /// The seller's own Shopee or Lazada store link, or empty.
-  final String marketplaceUrl;
-
-  /// Set by the app admin in Firebase after checking the store link really
-  /// belongs to this seller. Owners can never set it themselves.
-  final bool marketplaceApproved;
-
-  /// The store link once approved, so buyers are sent to it; null before.
-  MarketplaceLink? get liveMarketplaceLink =>
-      marketplaceApproved ? parseMarketplaceLink(marketplaceUrl) : null;
 
   final List<ShopProduct> products;
 
@@ -287,9 +267,6 @@ class Shop {
     String? name,
     String? location,
     String? description,
-    String? contact,
-    String? marketplaceUrl,
-    bool? marketplaceApproved,
     List<ShopProduct>? products,
     bool? isVerified,
     int? lastEditedAt,
@@ -305,9 +282,6 @@ class Shop {
       name: name ?? this.name,
       location: location ?? this.location,
       description: description ?? this.description,
-      contact: contact ?? this.contact,
-      marketplaceUrl: marketplaceUrl ?? this.marketplaceUrl,
-      marketplaceApproved: marketplaceApproved ?? this.marketplaceApproved,
       products: products ?? this.products,
       isVerified: isVerified ?? this.isVerified,
       lastEditedAt: lastEditedAt ?? this.lastEditedAt,
@@ -324,8 +298,6 @@ class Shop {
       'name': name,
       'location': location,
       'description': description,
-      'contact': contact,
-      'marketplaceUrl': marketplaceUrl,
       'verified': isVerified,
       if (lastEditedAt != null) 'lastEditedAt': lastEditedAt,
     };
@@ -341,9 +313,6 @@ class Shop {
       name: data['name'] as String? ?? '',
       location: data['location'] as String? ?? '',
       description: data['description'] as String? ?? '',
-      contact: data['contact'] as String? ?? '',
-      marketplaceUrl: data['marketplaceUrl'] as String? ?? '',
-      marketplaceApproved: data['marketplaceApproved'] as bool? ?? false,
       products: const <ShopProduct>[],
       isVerified: data['verified'] as bool? ?? false,
       lastEditedAt: (data['lastEditedAt'] as num?)?.toInt(),

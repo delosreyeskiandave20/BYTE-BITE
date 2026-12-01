@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import '../models/shop.dart';
 import 'cloudinary_photo_storage.dart';
 import 'item_specs.dart';
-import 'marketplace_link.dart';
 import 'owner_auth.dart';
 import 'product_photo_storage.dart';
 import 'owner_email_hash.dart';
@@ -222,9 +221,6 @@ class ShopStore extends ChangeNotifier {
   /// manual retry is in flight.
   bool get isLoading => _isLoading;
 
-  /// The most recent Firestore streaming error, if any.
-  Object? get lastError => _lastError;
-
   /// A short, user-facing error description.
   String? get lastErrorMessage {
     final error = _lastError;
@@ -252,8 +248,6 @@ class ShopStore extends ChangeNotifier {
     final email = signedInAccount?.email;
     return email == null || email.isEmpty ? null : email;
   }
-
-  bool get isSignedIn => signedInEmail != null;
 
   /// Whether the signed-in owner has confirmed their email address.
   bool get isEmailVerified => signedInAccount?.emailVerified ?? false;
@@ -526,20 +520,8 @@ class ShopStore extends ChangeNotifier {
     required String name,
     required String location,
     required String description,
-    String marketplaceUrl = '',
   }) async {
     final normalizedEmail = _normalizeEmail(ownerEmail);
-    final trimmedMarketplace = marketplaceUrl.trim();
-    final link = trimmedMarketplace.isEmpty
-        ? null
-        : parseMarketplaceLink(trimmedMarketplace);
-    if (trimmedMarketplace.isNotEmpty && link == null) {
-      throw StateError(
-        validateMarketplaceLink(trimmedMarketplace) ??
-            'Paste a Shopee or Lazada store link.',
-      );
-    }
-    final cleanMarketplaceUrl = link?.url ?? '';
     _validateEmail(normalizedEmail);
     final trimmedName = _requiredText(
       name,
@@ -571,16 +553,6 @@ class ShopStore extends ChangeNotifier {
       name: trimmedName,
       location: trimmedLocation,
       description: trimmedDescription,
-      // Buyers chat in the app; an old contact link is kept but unused.
-      contact: existing?.contact ?? '',
-      marketplaceUrl: cleanMarketplaceUrl,
-      // Approval is kept only while the link stays the same. Without the
-      // cloud there is no admin, so local demo links go live at once.
-      marketplaceApproved:
-          cleanMarketplaceUrl.isNotEmpty &&
-          (firestore == null ||
-              (existing?.marketplaceApproved == true &&
-                  existing?.marketplaceUrl == cleanMarketplaceUrl)),
       products: existing?.products ?? const <ShopProduct>[],
       isVerified: account.emailVerified || (existing?.isVerified ?? false),
       lastEditedAt: DateTime.now().millisecondsSinceEpoch,
@@ -600,12 +572,10 @@ class ShopStore extends ChangeNotifier {
     // the email is verified; refresh it in case it was verified just now.
     if (shop.isVerified) await _ownerAuth?.refreshIdToken();
     await _commit(
-      _shopRef(firestore, account.uid).set({
-        ...shop.toMap(),
-        // Owners may only clear approval (when the link changes), never
-        // grant it; the rules enforce this.
-        if (!shop.marketplaceApproved) 'marketplaceApproved': false,
-      }, SetOptions(merge: true)),
+      _shopRef(
+        firestore,
+        account.uid,
+      ).set(shop.toMap(), SetOptions(merge: true)),
     );
     _shopDocuments[account.uid] = shop;
     _productsByShop[account.uid] ??= shop.products;
@@ -1101,12 +1071,3 @@ class ShopStore extends ChangeNotifier {
     super.dispose();
   }
 }
-
-@Deprecated('Use ShopStore instead.')
-typedef TemporaryShopStore = ShopStore;
-
-@Deprecated('Use Shop instead.')
-typedef TemporaryShop = Shop;
-
-@Deprecated('Use ShopProduct instead.')
-typedef TemporaryShopProduct = ShopProduct;

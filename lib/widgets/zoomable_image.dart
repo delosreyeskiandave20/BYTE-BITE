@@ -66,13 +66,6 @@ class ZoomableImage extends StatelessWidget {
   }
 }
 
-/// Full-screen, zoomable view of a bundled photo.
-Future<void> showImageViewer(
-  BuildContext context,
-  String imageAsset,
-  String title,
-) => showImageProviderViewer(context, AssetImage(imageAsset), title);
-
 /// Full-screen, zoomable view of any image.
 Future<void> showImageProviderViewer(
   BuildContext context,

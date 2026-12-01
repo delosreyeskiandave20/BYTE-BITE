@@ -1,9 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_application_1/data/item_details.dart';
 import 'package:flutter_application_1/data/item_parts.dart';
 import 'package:flutter_application_1/data/item_specs.dart';
 import 'package:flutter_application_1/data/part_suggestions.dart';
@@ -98,19 +96,18 @@ Future<void> _addGalleryPhotos(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Photos, brand, condition, price, quantity and information; motorcycles
-/// are left to the test.
+/// Photos, condition, price, quantity and information; motorcycles are left
+/// to the test.
 Future<void> _fillBasics(WidgetTester tester) async {
   await _addGalleryPhotos(tester);
-  await _fillBrandAndInfo(tester);
+  await _fillInfo(tester);
   await tester.tap(_key('condition-New'));
   await tester.enterText(_key('add-item-price'), '350');
   await tester.enterText(_key('add-item-quantity'), '4');
   await tester.pumpAndSettle();
 }
 
-Future<void> _fillBrandAndInfo(WidgetTester tester) async {
-  await tester.enterText(_key('add-item-brand'), 'NGK');
+Future<void> _fillInfo(WidgetTester tester) async {
   await tester.enterText(_key('add-item-description'), 'Brand new, sealed.');
   await tester.pumpAndSettle();
 }
@@ -391,18 +388,6 @@ void main() {
     expect(_key('fit-brand-Honda'), findsNothing);
   });
 
-  testWidgets('pasting an image URL hides the upload box', (tester) async {
-    await _open(tester, imageForUrl: (url) => MemoryImage(_png));
-    await _choosePart(tester, 'Accessories', 'Helmet');
-    expect(_key('add-item-add-photo'), findsOneWidget);
-    await _tapInForm(tester, _key('add-item-url-open'));
-    expect(_key('add-item-add-photo'), findsNothing);
-
-    // Going back to uploading brings it back.
-    await _tapInForm(tester, _key('add-item-upload-instead'));
-    expect(_key('add-item-add-photo'), findsOneWidget);
-  });
-
   testWidgets('photos show a cover, can be reordered and removed', (
     tester,
   ) async {
@@ -422,106 +407,10 @@ void main() {
     expect(find.text('1 of 8 · drag to reorder'), findsOneWidget);
   });
 
-  testWidgets('a pasted link must be https and load as an image', (
-    tester,
-  ) async {
-    final results = await _open(
-      tester,
-      imageForUrl: (url) => url.contains('bad')
-          ? MemoryImage(Uint8List.fromList(const [1, 2, 3]))
-          : MemoryImage(_png),
-    );
-    await _choosePart(tester, 'Accessories', 'Helmet');
-    await tester.tap(_key('add-item-url-open'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(_key('add-item-image-url'), 'http://x.com/a.png');
-    await tester.tap(_key('add-item-url-add'));
-    await tester.pumpAndSettle();
-    expect(find.text('The link must start with https://'), findsOneWidget);
-
-    Future<void> addLink(String url) async {
-      await tester.enterText(_key('add-item-image-url'), url);
-      await tester.tap(_key('add-item-url-add'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 300)),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    await addLink('https://x.com/bad.png');
-    expect(find.text(notAnImageMessage), findsOneWidget);
-    expect(_key('add-item-photo-0'), findsNothing);
-
-    await addLink('https://x.com/good.png');
-    expect(_key('add-item-photo-0'), findsOneWidget);
-    expect(find.text('Cover'), findsOneWidget);
-
-    await _fillBrandAndInfo(tester);
-    await tester.tap(_key('condition-Used'));
-    await tester.enterText(_key('add-item-price'), '900');
-    await tester.enterText(_key('add-item-quantity'), '1');
-    await _tapInForm(tester, _key('fit-universal'));
-    await _post(tester);
-    expect(results.single!.photos.single.url, 'https://x.com/good.png');
-    expect(results.single!.condition, 'Used');
-  });
-
   test('suggestions come from every catalog, mapped to the 8 categories', () {
     final suggestions = buildPartSuggestions(const []);
     final categories = suggestions.map((s) => s.category).toSet();
     expect(categories, containsAll(['Accessories', 'Maintenance', 'Designs']));
     expect(categories.every(itemCategories.contains), isTrue);
-  });
-
-  test('item names map to the right follow-up questions', () {
-    expect(detailKindFor('Front tire'), DetailKind.tire);
-    expect(detailKindFor('Tubeless tyre 110/70-13'), DetailKind.tire);
-    expect(detailKindFor('Tire pressure gauge'), isNull);
-    expect(detailKindFor('12-V battery'), DetailKind.battery);
-    expect(detailKindFor('Battery charger'), isNull);
-    expect(detailKindFor('Spark plug'), DetailKind.sparkPlug);
-    expect(detailKindFor('Spark-plug cap'), isNull);
-    expect(detailKindFor('Engine oil'), DetailKind.engineOil);
-    expect(detailKindFor('Oil filter'), isNull);
-    expect(detailKindFor('Drive chain'), DetailKind.chain);
-    expect(detailKindFor('Chain lube'), isNull);
-    expect(detailKindFor('Rear sprocket'), DetailKind.sprocket);
-    expect(detailKindFor('Brake lever'), isNull);
-  });
-
-  List<String> optionValues(
-    DetailKind kind,
-    String id,
-    Map<String, String> answers,
-  ) => detailQuestionsFor(
-    kind,
-    _rows,
-    answers,
-  ).firstWhere((q) => q.id == id).options.map((o) => o.value).toList();
-
-  test('tire sizes follow the chosen position and come from the table', () {
-    final front = optionValues(DetailKind.tire, 'size', {'position': 'Front'});
-    final rear = optionValues(DetailKind.tire, 'size', {'position': 'Rear'});
-    expect(front, containsAll(['110/70-13', '80/90-14', '70/100-21']));
-    expect(front, isNot(contains('130/70-13')));
-    expect(rear, containsAll(['130/70-13', '90/90-14', '150/60-17']));
-    expect(rear, isNot(contains('70/100-21')));
-  });
-
-  test('battery asks volts, then lists capacities and model codes', () {
-    final before = detailQuestionsFor(DetailKind.battery, _rows, {});
-    expect(before.first.label, 'What volts?');
-    expect(optionValues(DetailKind.battery, 'capacity', {'volts': '12V'}), [
-      '3Ah',
-      '3.5Ah',
-      '5Ah',
-      '6Ah',
-    ]);
-    // No 6V batteries are listed, so nothing is suggested (never guessed).
-    expect(
-      optionValues(DetailKind.battery, 'capacity', {'volts': '6V'}),
-      isEmpty,
-    );
   });
 }

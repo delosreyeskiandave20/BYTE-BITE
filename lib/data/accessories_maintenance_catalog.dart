@@ -26,22 +26,6 @@ class CatalogChoiceDetails {
   final String? imageUrl;
 }
 
-const accessoryDatabaseFields = [
-  'Accessory Category',
-  'Accessory Group',
-  'Accessory Name',
-  'Accessory Brand',
-  'Part Number',
-  'Description',
-  'Product Images',
-  'Price',
-  'Seller or Shop Name',
-  'Seller Platform',
-  'Seller Link',
-  'Availability Status',
-  'Installation Notes',
-];
-
 final accessoryGroups = [
   CatalogGroup.withChoices(
     title: 'Helmet',
@@ -534,11 +518,6 @@ final accessoryGroups = [
 
 final accessoryItemCount = accessoryGroups.length;
 
-final accessoryChoiceCount = accessoryGroups.fold<int>(
-  0,
-  (total, group) => total + group.itemChoices[group.title]!.length,
-);
-
 const accessoryChoiceDetailsByGroup =
     <String, Map<String, CatalogChoiceDetails>>{};
 
@@ -973,71 +952,8 @@ const maintenanceGroups = [
 
 final maintenanceItemCount = maintenanceGroups.length;
 
-final maintenanceChoiceCount = maintenanceGroups.fold<int>(
-  0,
-  (total, group) =>
-      total +
-      group.itemChoices.values.fold<int>(
-        0,
-        (count, choices) => count + choices.length,
-      ),
-);
-
 const maintenanceChoiceDetailsByGroup =
     <String, Map<String, CatalogChoiceDetails>>{};
-
-const maintenanceOwnedPartNamesByCategory = <String, Set<String>>{
-  'engine': {
-    'engineoil',
-    'oilfilteroroilstrainer',
-    'finaldrivegearoil',
-    'airfilterelement',
-    'sparkplug',
-    'coolanthoseandcoolantliquidcooledmodels',
-    'drivebelt',
-    'variatorrollerset',
-    'variatorface',
-    'clutchshoeset',
-    'clutchbell',
-    'clutchspringset',
-    'drivechain',
-    'frontandrearsprocketset',
-  },
-  'electrical': {
-    'battery',
-    'starterrelaysolenoid',
-    'rectifierregulator',
-    'fusesetandfusebox',
-    'headlightbulbledassembly',
-    'taillightassembly',
-    'turnsignallamps',
-    'brakelightswitches',
-    'horn',
-  },
-  'suspension': {
-    'steeringheadbearingset',
-    'frontforkassembly',
-    'forksealanddustsealset',
-    'forkbushingset',
-    'forkoil',
-    'rearshockabsorber',
-    'rearshockbushing',
-    'swingarmbearingbushingset',
-    'linkagebearingsetmodelswithlinkage',
-    'wheelbearingset',
-  },
-  'wheels': {
-    'fronttire',
-    'reartire',
-    'frontbrakepadsetorshoeset',
-    'rearbrakepadsetorshoeset',
-    'frontbrakeshoeset',
-    'rearbrakeshoeset',
-    'frontbrakepadset',
-    'rearbrakepadset',
-    'wheelbearingset',
-  },
-};
 
 const maintenanceOwnedCatalogProductNames = <String>{
   'airfilterelement',
@@ -1054,12 +970,3 @@ bool isMaintenanceOwnedCatalogProduct(String name) =>
     maintenanceOwnedCatalogProductNames.contains(
       normalizeMaintenancePartName(name),
     );
-
-const maintenanceRecordFields = [
-  'Service date and odometer reading',
-  'Motorcycle brand, model, year, and version',
-  'Work performed and parts replaced',
-  'Part numbers and service provider',
-  'Next service due date or odometer reading',
-  'Notes, receipts, and inspection results',
-];

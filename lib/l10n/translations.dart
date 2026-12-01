@@ -394,10 +394,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Buksan na lang ang camera app',
     'ceb': 'Ablihi na lang ang camera app',
   },
-  'Upload photos instead': {
-    'fil': 'Mag-upload na lang ng litrato',
-    'ceb': 'Mag-upload na lang og litrato',
-  },
   'You can also close the camera and upload a photo from the Scan tab.': {
     'fil':
         'Puwede mo ring isara ang camera at mag-upload ng litrato sa Scan '
@@ -514,7 +510,6 @@ const translations = <String, Map<String, String>>{
         'Kinahanglan nimo mag-sign in pag-usab aron madumala ang imong '
         'shop.',
   },
-  'Shop profile': {'fil': 'Profile ng shop', 'ceb': 'Profile sa shop'},
   'Shop picture': {'fil': 'Litrato ng shop', 'ceb': 'Litrato sa shop'},
   'Shown on the shop list and at the top of your shop page.': {
     'fil': 'Makikita sa listahan ng shop at sa itaas ng page ng shop mo.',
@@ -532,15 +527,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Mensahe ng customer',
     'ceb': 'Mensahe sa customer',
   },
-  'Add your shop name, location, and details. Products you list will appear in the Shop tab.':
-      {
-        'fil':
-            'Ilagay ang pangalan, lokasyon at detalye ng shop mo. Lalabas '
-            'sa Shop tab ang mga produktong ilista mo.',
-        'ceb':
-            'Ibutang ang ngalan, lokasyon ug detalye sa imong shop. '
-            'Mogawas sa Shop tab ang mga produkto nga imong ilista.',
-      },
   'Create your shop listing before adding products.': {
     'fil': 'Gumawa muna ng shop bago magdagdag ng produkto.',
     'ceb': 'Paghimo una og shop sa dili pa magdugang og produkto.',
@@ -627,14 +613,6 @@ const translations = <String, Map<String, String>>{
     'ceb': 'Pagdugang og mga litrato',
   },
   'Cover': {'fil': 'Cover', 'ceb': 'Cover'},
-  'Photo uploads are not set up yet. Paste a photo link below instead.': {
-    'fil':
-        'Hindi pa naka-set up ang pag-upload. Mag-paste na lang ng link '
-        'ng litrato sa ibaba.',
-    'ceb':
-        'Wala pa ma-set up ang pag-upload. Pag-paste na lang og link sa '
-        'litrato sa ubos.',
-  },
   'Which motorcycles does this fit?': {
     'fil': 'Saang mga motor ito kasya?',
     'ceb': 'Asang mga motor kini mohaum?',
@@ -684,7 +662,6 @@ const translations = <String, Map<String, String>>{
   },
   'Capture photo': {'fil': 'Kumuha ng litrato', 'ceb': 'Pagkuha og litrato'},
   'Category': {'fil': 'Kategorya', 'ceb': 'Kategorya'},
-  'City, province': {'fil': 'Lungsod, probinsya', 'ceb': 'Siyudad, probinsya'},
   'Clear shop search': {
     'fil': 'Burahin ang hinanap sa shop',
     'ceb': 'Papasa ang gipangita sa shop',
@@ -716,7 +693,6 @@ const translations = <String, Map<String, String>>{
     'ceb': 'Mohaum sa: {motorcycles}',
   },
   'Full name': {'fil': 'Buong pangalan', 'ceb': 'Tibuok ngalan'},
-  'Image URL': {'fil': 'URL ng litrato', 'ceb': 'URL sa litrato'},
   'Information': {'fil': 'Impormasyon', 'ceb': 'Impormasyon'},
   'Location': {'fil': 'Lokasyon', 'ceb': 'Lokasyon'},
   'MODEL': {'fil': 'MODELO', 'ceb': 'MODELO'},
@@ -793,10 +769,6 @@ const translations = <String, Map<String, String>>{
   'Search the parts library or live shop listings.': {
     'fil': 'Maghanap sa listahan ng piyesa o sa mga item ng shop.',
     'ceb': 'Pangita sa listahan sa piyesa o sa mga item sa shop.',
-  },
-  'Seller on MotoScan': {
-    'fil': 'Seller sa MotoScan',
-    'ceb': 'Seller sa MotoScan',
   },
   'Send': {'fil': 'Ipadala', 'ceb': 'Ipadala'},
   'Set as cover': {'fil': 'Gawing cover', 'ceb': 'Himoang cover'},
@@ -965,10 +937,6 @@ const translations = <String, Map<String, String>>{
   'Could not save the shop location:': {
     'fil': 'Hindi ma-save ang lokasyon ng shop:',
     'ceb': 'Dili ma-save ang lokasyon sa shop:',
-  },
-  'Pin your shop on the map so buyers can see exactly where it is.': {
-    'fil': 'I-pin ang shop mo sa mapa para makita ng mga buyer kung saan ito eksakto.',
-    'ceb': 'I-pin ang imong shop sa mapa aron makita sa mga buyer kung asa gyud kini.',
   },
   'Location permission was not allowed. Move the map to your shop instead.': {
     'fil': 'Hindi pinayagan ang location. Igalaw na lang ang mapa papunta sa shop mo.',
