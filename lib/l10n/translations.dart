@@ -227,14 +227,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Hindi mabuksan ang chat. Subukan ulit.',
     'ceb': 'Dili maablihan ang chat. Sulayi pag-usab.',
   },
-  'Could not open the store.': {
-    'fil': 'Hindi mabuksan ang tindahan.',
-    'ceb': 'Dili maablihan ang tindahan.',
-  },
-  'Visit store': {
-    'fil': 'Bisitahin ang tindahan',
-    'ceb': 'Bisitaha ang tindahan',
-  },
   'No products listed yet.': {
     'fil': 'Wala pang nakalistang produkto.',
     'ceb': 'Wala pay nalistang produkto.',
@@ -250,10 +242,6 @@ const translations = <String, Map<String, String>>{
   'Available at these local shops:': {
     'fil': 'Mabibili sa mga lokal na shop na ito:',
     'ceb': 'Mapalit niini nga mga lokal nga shop:',
-  },
-  'Prices may have changed. You pay on the marketplace.': {
-    'fil': 'Maaaring nagbago ang presyo. Sa marketplace ka magbabayad.',
-    'ceb': 'Basin nausab ang presyo. Sa marketplace ka mobayad.',
   },
   'Which motorcycle do you ride?': {
     'fil': 'Anong motor ang gamit mo?',
@@ -309,10 +297,6 @@ const translations = <String, Map<String, String>>{
   'No part matches your search.': {
     'fil': 'Walang piyesang tugma sa hinanap mo.',
     'ceb': 'Walay piyesa nga mohaum sa imong gipangita.',
-  },
-  'MATCHES YOUR SEARCH': {
-    'fil': 'TUGMA SA HINANAP MO',
-    'ceb': 'MOHAUM SA GIPANGITA',
   },
   'Clear search': {'fil': 'Burahin ang hinanap', 'ceb': 'Papasa ang gipangita'},
   'Find videos & details on Google': {

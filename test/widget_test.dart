@@ -13,7 +13,6 @@ import 'package:flutter_application_1/data/catalog_images.dart';
 import 'package:flutter_application_1/data/choice_descriptions.dart';
 import 'package:flutter_application_1/data/part_descriptions.dart';
 import 'package:flutter_application_1/data/motorcycle_specs.dart';
-import 'package:flutter_application_1/data/online_stores.dart';
 import 'package:flutter_application_1/data/item_specs.dart';
 import 'package:flutter_application_1/data/parts_catalog.dart';
 import 'package:flutter_application_1/data/temporary_shop_store.dart';
@@ -27,7 +26,6 @@ import 'package:flutter_application_1/screens/catalog_page.dart';
 import 'package:flutter_application_1/screens/identify_page.dart';
 import 'package:flutter_application_1/screens/motorcycle_parts_catalog_page.dart';
 import 'package:flutter_application_1/screens/motorcycle_specs_page.dart';
-import 'package:flutter_application_1/screens/online_store_page.dart';
 import 'package:flutter_application_1/screens/parts_catalog_page.dart';
 import 'package:flutter_application_1/screens/shop_page.dart';
 import 'package:flutter_application_1/screens/shop_owner_dashboard_page.dart';
@@ -442,9 +440,7 @@ void main() {
     expect(find.text('₱1,850.00'), findsOneWidget);
     expect(find.textContaining('Temporary demo:'), findsNothing);
 
-    // No online-marketplace sections and no shop-count heading.
-    expect(find.byKey(const ValueKey('marketplace-Shopee')), findsNothing);
-    expect(find.text('Shop online'), findsNothing);
+    // No shop-count heading.
     expect(find.text('Available shops'), findsNothing);
   });
 
@@ -947,8 +943,8 @@ void main() {
       find.text('Where to buy MotoScan clutch friction plate'),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey('marketplace-Shopee')), findsOneWidget);
-    expect(find.byKey(const ValueKey('marketplace-Lazada')), findsOneWidget);
+    // No local shop has it, and there are no online platforms to send to.
+    expect(find.byKey(const ValueKey('buy-no-local-shop')), findsOneWidget);
   });
 
   testWidgets('Buy shows matching in-stock local shops first', (
@@ -976,7 +972,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('₱450.00'), findsOneWidget);
-    expect(find.byKey(const ValueKey('marketplace-Shopee')), findsNothing);
 
     await tester.tap(find.text('View shop'));
     await tester.pumpAndSettle();
@@ -985,48 +980,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('8 in stock'), findsOneWidget);
-  });
-
-  testWidgets('shop tab lists online stores and filters them by search', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: OnlineStoresSection(searchQuery: ''),
-          ),
-        ),
-      ),
-    );
-    for (final store in onlineStores) {
-      expect(find.text(store.name), findsOneWidget);
-    }
-
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: OnlineStoresSection(searchQuery: 'nmax brake pad'),
-          ),
-        ),
-      ),
-    );
-    expect(find.text('Sh0pNStyle'), findsOneWidget);
-    expect(find.text('Bike World 2020'), findsNothing);
-
-    await tester.tap(find.text('Sh0pNStyle'));
-    await tester.pumpAndSettle();
-    expect(find.text('NMAX brake pad front and rear V1 V2 V3'), findsOneWidget);
-    expect(find.text('Buy'), findsWidgets);
-  });
-
-  test('online store item links open that store\'s own search', () {
-    final store = onlineStores.first;
-    final uri = store.itemUri(store.items.first);
-    expect(uri.host, 'www.lazada.com.ph');
-    expect(uri.path, '/${store.slug}/');
-    expect(uri.queryParameters['q'], store.items.first.name);
   });
 
   testWidgets('tapping a photo opens a zoomable full-screen view', (

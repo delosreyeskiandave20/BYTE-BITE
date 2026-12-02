@@ -1,14 +1,11 @@
 import 'dart:math' show min;
 
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/price_format.dart';
-import '../data/marketplace.dart';
 import '../data/shop_store.dart';
 import '../screens/shop_page.dart';
 import '../theme/app_theme.dart';
-import 'marketplace_logo.dart';
 import 'offline_widgets.dart';
 import '../l10n/app_text.dart';
 
@@ -115,7 +112,14 @@ class _BuyOptionsDialogState extends State<_BuyOptionsDialog> {
           width: _dialogWidth,
           height: widget.shops.isEmpty ? _emptyDialogHeight : dialogHeight,
           child: widget.shops.isEmpty
-              ? _marketplaceChoices(context)
+              ? const Center(
+                  child: AppText(
+                    'No local shop has this item in stock.',
+                    key: ValueKey('buy-no-local-shop'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted),
+                  ),
+                )
               : ListView(
                   children: [
                     const AppText(
@@ -179,40 +183,5 @@ class _BuyOptionsDialogState extends State<_BuyOptionsDialog> {
         actions: [TextButton(onPressed: _close, child: const AppText('Close'))],
       ),
     );
-  }
-
-  Widget _marketplaceChoices(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const AppText('No local shop has this item in stock.'),
-        const SizedBox(height: 12),
-        MarketplaceLogoButton(
-          marketplace: Marketplaces.shopee,
-          onPressed: () => _openMarketplace(context, Marketplaces.shopee),
-        ),
-        const SizedBox(height: 10),
-        MarketplaceLogoButton(
-          marketplace: Marketplaces.lazada,
-          onPressed: () => _openMarketplace(context, Marketplaces.lazada),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _openMarketplace(
-    BuildContext context,
-    String marketplace,
-  ) async {
-    final uri = Marketplaces.searchUri(marketplace, widget.productQuery);
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open $marketplace search.')),
-      );
-    } else if (context.mounted) {
-      _close();
-    }
   }
 }

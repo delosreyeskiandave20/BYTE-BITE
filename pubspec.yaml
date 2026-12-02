@@ -157,7 +157,6 @@ flutter:
     - assets/maintenance/
     - assets/specs/
     - assets/data/item_specs.csv
-    - assets/marketplaces/
     - assets/accessories/
     - assets/motorcycles/
     - assets/motoscan-new-front-page.png
