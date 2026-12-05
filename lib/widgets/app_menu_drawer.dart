@@ -28,7 +28,7 @@ class AppMenuDrawer extends StatelessWidget {
   final VoidCallback onScanHistory;
   final VoidCallback onLoginHistory;
 
-  /// Opens Account & security: profile, nickname, password, deleting it.
+  /// Opens Account & security: name, password, deleting the account.
   final VoidCallback onAccountSecurity;
   final VoidCallback onReport;
   final VoidCallback onHelp;
@@ -37,7 +37,8 @@ class AppMenuDrawer extends StatelessWidget {
   /// Logs the seller out; null when no seller is signed in.
   final VoidCallback? onLogOut;
 
-  /// The signed-in seller's nickname, shown at the top; null when signed
+  /// The signed-in seller's name (their nickname), shown at the top; null
+  /// when signed
   /// out. Account & security and Login history show only when it is set.
   final String? sellerName;
 
@@ -146,7 +147,7 @@ class AppMenuDrawer extends StatelessWidget {
                     Icons.manage_accounts_outlined,
                     'Account & security',
                     onAccountSecurity,
-                    subtitle: 'Profile, nickname, password',
+                    subtitle: 'Name and password',
                   ),
                   item(
                     'menu-login-history',

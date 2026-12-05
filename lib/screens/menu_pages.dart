@@ -621,7 +621,8 @@ String accountErrorMessage(Object error) {
   return 'Something went wrong. Try again.';
 }
 
-/// The seller's account: profile, nickname, password, and deleting it.
+/// The seller's account: name (also the nickname), password, and deleting
+/// it.
 class AccountSecurityPage extends StatelessWidget {
   const AccountSecurityPage({required this.store, super.key});
 
@@ -656,12 +657,6 @@ class AccountSecurityPage extends StatelessWidget {
               title: tr('Edit profile'),
               subtitle: '$fullName · ${account.email}',
               onTap: () => _editProfile(context, account.displayName),
-            ),
-            _Row(
-              icon: Icons.badge_outlined,
-              title: tr('Change nickname'),
-              subtitle: store.nickname ?? tr('Not set'),
-              onTap: () => _changeNickname(context),
             ),
             _Row(
               icon: Icons.password_rounded,
@@ -749,35 +744,21 @@ class AccountSecurityPage extends StatelessWidget {
     final values = await _form(
       context,
       title: 'Edit profile',
-      fields: [_Field('account-full-name', 'Full name', initial: current)],
-    );
-    if (values == null || !context.mounted) return;
-    await _run(
-      context,
-      () => store.updateFullName(values[0]),
-      'Your profile was saved.',
-    );
-  }
-
-  Future<void> _changeNickname(BuildContext context) async {
-    final values = await _form(
-      context,
-      title: 'Change nickname',
-      message: 'Shown in the menu, e.g. "Signed in as Kian".',
+      message: 'Your name is also your nickname, shown in the menu.',
       fields: [
         _Field(
-          'account-nickname',
-          'Nickname',
-          initial: store.nickname ?? '',
-          maxLength: 30,
+          'account-full-name',
+          'Name (nickname)',
+          initial: current,
+          maxLength: 60,
         ),
       ],
     );
     if (values == null || !context.mounted) return;
     await _run(
       context,
-      () => store.setNickname(values[0]),
-      'Your nickname was saved.',
+      () => store.updateFullName(values[0]),
+      'Your profile was saved.',
     );
   }
 
@@ -824,8 +805,8 @@ class AccountSecurityPage extends StatelessWidget {
       danger: true,
       saveLabel: 'Delete account',
       message:
-          'This deletes your shop, all its items, your nickname and your '
-          'account. It cannot be undone. Type your password to confirm.',
+          'This deletes your shop, all its items and your account. It '
+          'cannot be undone. Type your password to confirm.',
       fields: const [
         _Field('account-delete-password', 'Password', secret: true),
       ],

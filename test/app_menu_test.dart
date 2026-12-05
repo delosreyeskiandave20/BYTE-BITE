@@ -365,7 +365,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('account: edit profile, nickname and password', (tester) async {
+  testWidgets('account: name (nickname) and password', (tester) async {
     _tallScreen(tester);
     final store = await signedInStore();
     await tester.pumpWidget(
@@ -375,14 +375,10 @@ void main() {
 
     await tester.tap(find.text('Edit profile'));
     await tester.pumpAndSettle();
-    await fillForm(tester, {'account-full-name': 'Kian Dave De Los Reyes'});
-    expect(store.signedInAccount!.displayName, 'Kian Dave De Los Reyes');
-
-    await tester.tap(find.text('Change nickname'));
-    await tester.pumpAndSettle();
-    await fillForm(tester, {'account-nickname': 'Kian'});
-    expect(store.nickname, 'Kian');
-    expect(find.text('Kian'), findsOneWidget);
+    await fillForm(tester, {'account-full-name': 'Kian'});
+    // The name is the nickname: one value.
+    expect(store.signedInAccount!.displayName, 'Kian');
+    expect(find.text('Change nickname'), findsNothing);
 
     // Wrong current password: not changed.
     await tester.tap(find.text('Change password'));

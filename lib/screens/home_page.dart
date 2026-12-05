@@ -42,13 +42,11 @@ class MotoScanHomePage extends StatefulWidget {
 }
 
 class _MotoScanHomePageState extends State<MotoScanHomePage> {
-  /// The signed-in seller's nickname, else their name from sign-up, else
-  /// the start of their email; null when nobody is signed in.
+  /// The signed-in seller's name (also their nickname), or the start of
+  /// their email when they gave none; null when nobody is signed in.
   String? _sellerNickname() {
     final account = widget.shopStore.signedInAccount;
     if (account == null) return null;
-    final nickname = widget.shopStore.nickname?.trim() ?? '';
-    if (nickname.isNotEmpty) return nickname;
     final name = account.displayName.trim();
     return name.isNotEmpty ? name : account.email.split('@').first;
   }
@@ -62,7 +60,7 @@ class _MotoScanHomePageState extends State<MotoScanHomePage> {
       backgroundColor: AppColors.paper,
       appBar: HomeAppBar(onSearch: widget.onSearch),
       // The menu slides in from the left.
-      // Follows sign-in, sign-out and nickname changes.
+      // Follows sign-in, sign-out and name changes.
       drawer: ListenableBuilder(
         listenable: widget.shopStore,
         builder: (context, _) => AppMenuDrawer(
