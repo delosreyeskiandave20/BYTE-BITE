@@ -5,10 +5,12 @@ import '../data/home_catalog.dart';
 import '../data/saved_shop.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_menu_drawer.dart';
 import '../widgets/home_app_bar.dart';
 import '../widgets/part_category_grid.dart';
 import '../widgets/vehicle_lookup_card.dart';
 import '../l10n/app_text.dart';
+import 'menu_pages.dart';
 import 'saved_shop_page.dart';
 
 class MotoScanHomePage extends StatefulWidget {
@@ -17,6 +19,7 @@ class MotoScanHomePage extends StatefulWidget {
     required this.onOwnerSignIn,
     required this.onCategorySelected,
     required this.onViewMotorcycles,
+    this.onSearchQuery,
     required this.shopStore,
     this.scrollController,
     super.key,
@@ -26,6 +29,9 @@ class MotoScanHomePage extends StatefulWidget {
   final VoidCallback onOwnerSignIn;
   final ValueChanged<String> onCategorySelected;
   final VoidCallback onViewMotorcycles;
+
+  /// Searches the catalog for [query] (from Scan history).
+  final ValueChanged<String>? onSearchQuery;
   final ShopStore shopStore;
 
   /// Lets the shell scroll Home back to the top when the tab is re-selected.
@@ -36,11 +42,45 @@ class MotoScanHomePage extends StatefulWidget {
 }
 
 class _MotoScanHomePageState extends State<MotoScanHomePage> {
+  void _open(Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.paper,
       appBar: HomeAppBar(onSearch: widget.onSearch),
+      // The menu slides in from the left.
+      drawer: AppMenuDrawer(
+        onSellerDashboard: widget.onOwnerSignIn,
+        onScanHistory: () => _open(
+          ScanHistoryPage(
+            onSearch: (query) {
+              Navigator.of(context).pop();
+              (widget.onSearchQuery ?? (_) => widget.onSearch())(query);
+            },
+          ),
+        ),
+        onLoginHistory: () => _open(
+          LoginHistoryPage(
+            store: widget.shopStore,
+            onSellerSignIn: widget.onOwnerSignIn,
+          ),
+        ),
+        onReport: () => _open(const ReportPage()),
+        onHelp: () => _open(const HelpPage()),
+        onAbout: () => _open(const AboutPage()),
+        sellerEmail: widget.shopStore.signedInEmail,
+        onLogOut: widget.shopStore.signedInEmail == null
+            ? null
+            : () async {
+                final messenger = ScaffoldMessenger.of(context);
+                await widget.shopStore.signOut();
+                messenger.showSnackBar(
+                  const SnackBar(content: AppText('You are logged out.')),
+                );
+              },
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           controller: widget.scrollController,

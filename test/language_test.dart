@@ -44,11 +44,18 @@ void main() {
   });
 
   testWidgets('picking Filipino translates the screen at once', (tester) async {
+    // Tall enough to show the whole menu.
+    tester.view.physicalSize = const Size(420, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const MotoScanApp());
     await tester.pumpAndSettle();
     expect(find.text('Browse parts'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('language-button')));
+    // Language is in the menu's Settings.
+    await tester.tap(find.byKey(const ValueKey('menu-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('menu-language')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('language-picker')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('language-fil')));
@@ -59,8 +66,8 @@ void main() {
     // Category tiles too (the Engine tile shows its short line).
     expect(find.text('Lakas at performance'), findsOneWidget);
 
-    // And Cebuano.
-    await tester.tap(find.byKey(const ValueKey('language-button')));
+    // And Cebuano, from the menu that is still open.
+    await tester.tap(find.byKey(const ValueKey('menu-language')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('language-ceb')));
     await tester.pumpAndSettle();

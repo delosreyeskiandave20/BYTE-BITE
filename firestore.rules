@@ -252,6 +252,48 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    // ---- Seller login history ----
+    // owners/{uid}/logins: when, the town (never exact coordinates) and the
+    // device of each sign-in. Only the seller reads or adds their own, the
+    // time is the server's, and entries can never be changed or removed.
+    match /owners/{uid}/logins/{loginId} {
+      allow read: if isRealOwner(uid);
+      allow create: if isRealOwner(uid)
+        && request.resource.data.keys().hasOnly(['at', 'place', 'device'])
+        && request.resource.data.keys().hasAll(['at', 'place', 'device'])
+        && request.resource.data.at == request.time
+        && request.resource.data.place is string
+        && request.resource.data.place.size() <= 120
+        && request.resource.data.device is string
+        && request.resource.data.device.size() <= 40;
+      allow update, delete: if false;
+    }
+
+    // ---- Problem reports ----
+    // Anyone signed in (buyers use a guest account) may send a report; only
+    // the team reads them, in the Firebase console. Reports cannot be read,
+    // changed or removed from the app.
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'category', 'message', 'at', 'uid', 'device', 'appVersion'
+        ])
+        && request.resource.data.keys().hasAll(['category', 'message', 'at', 'uid'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.category in ['bug', 'wrong-info', 'shop', 'other']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 5
+        && request.resource.data.message.size() <= 1000
+        && (!('device' in request.resource.data)
+          || (request.resource.data.device is string
+            && request.resource.data.device.size() <= 40))
+        && (!('appVersion' in request.resource.data)
+          || (request.resource.data.appVersion is string
+            && request.resource.data.appVersion.size() <= 40));
+      allow read, update, delete: if false;
+    }
+
     // ---- Buyer <-> seller chat ----
     // chats/{shopId_buyerUid}: one chat per buyer account per shop. The shop
     // document ID is the owner's UID, so the seller is the user whose

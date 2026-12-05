@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'data/connectivity.dart';
 import 'data/saved_shop.dart';
+import 'data/scan_history.dart';
 import 'firebase_bootstrap.dart';
 import 'l10n/app_language.dart';
 
@@ -17,6 +18,8 @@ Future<void> main() async {
   connectivity.start();
   // English, Filipino or Cebuano, as the user last chose.
   await appLanguage.load();
+  // Parts scanned before, kept on the phone.
+  await scanHistory.load();
   // The last-viewed shop, kept for showing at the counter without signal.
   unawaited(savedShop.start());
   await FirebaseBootstrap.initialize();

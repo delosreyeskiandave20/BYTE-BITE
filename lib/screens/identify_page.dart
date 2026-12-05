@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../data/connectivity.dart';
 import '../data/part_identifier.dart';
+import '../data/scan_history.dart';
 import '../firebase_bootstrap.dart';
 import '../theme/app_theme.dart';
 import 'camera_capture_page.dart';
@@ -143,6 +146,20 @@ class _IdentifyPageState extends State<IdentifyPage> {
       final result = await identifier(bytes, _photoMimeType);
       if (!mounted || requestId != _requestId) return;
       setState(() => _result = result);
+      // Remember identified parts for Scan history (kept on the phone).
+      if (result.isMotorcyclePart && result.partName.isNotEmpty) {
+        unawaited(
+          scanHistory.add(
+            ScanRecord(
+              partName: result.partName,
+              categoryId: result.categoryId,
+              description: result.description,
+              searchTerm: result.searchTerm,
+              at: DateTime.now(),
+            ),
+          ),
+        );
+      }
     } on PartIdentificationException catch (error) {
       if (!mounted || requestId != _requestId) return;
       setState(() => _identifyError = error.message);

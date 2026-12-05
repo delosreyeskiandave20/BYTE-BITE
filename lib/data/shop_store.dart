@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../models/shop.dart';
 import 'cloudinary_photo_storage.dart';
 import 'item_specs.dart';
+import 'login_history.dart';
 import 'owner_auth.dart';
 import 'product_photo_storage.dart';
 import 'owner_email_hash.dart';
@@ -27,9 +28,20 @@ const shopProductCategories = itemCategories;
 /// the store falls back to read-only in-memory demo shop data; owner
 /// authentication stays unavailable.
 class ShopStore extends ChangeNotifier {
-  ShopStore({OwnerAuth? ownerAuth, ProductPhotoStorage? photoStorage}) {
+  ShopStore({
+    OwnerAuth? ownerAuth,
+    ProductPhotoStorage? photoStorage,
+    LoginHistory? loginHistory,
+    Future<String?> Function()? findLoginPlace,
+  }) {
     _ownerAuth = ownerAuth ?? createOwnerAuth();
     _photoStorage = photoStorage;
+    _findLoginPlace = findLoginPlace;
+    this.loginHistory =
+        loginHistory ??
+        (Firebase.apps.isNotEmpty
+            ? FirestoreLoginHistory(FirebaseFirestore.instance)
+            : InMemoryLoginHistory());
     _listenToAuthState();
     if (Firebase.apps.isNotEmpty) {
       _firestore = FirebaseFirestore.instance;
@@ -48,6 +60,13 @@ class ShopStore extends ChangeNotifier {
       purgeStaleShops();
     }
   }
+
+  /// The seller's sign-ins: when, the town, and the device.
+  late final LoginHistory loginHistory;
+
+  /// Finds the town for a sign-in; swappable for tests. The app asks the
+  /// phone's location (with permission) and keeps only the town's name.
+  Future<String?> Function()? _findLoginPlace;
 
   static const _shopsCollection = 'shops';
   static const _productsCollection = 'products';
@@ -374,6 +393,7 @@ class ShopStore extends ChangeNotifier {
       password: password,
     );
     notifyListeners();
+    unawaited(_recordLogin());
   }
 
   Future<void> signIn({required String email, required String password}) async {
@@ -385,6 +405,27 @@ class ShopStore extends ChangeNotifier {
     }
     await ownerAuth.signIn(email: normalizedEmail, password: password);
     notifyListeners();
+    unawaited(_recordLogin());
+  }
+
+  /// Adds this sign-in to the seller's login history, with the town when
+  /// the phone's location is allowed. Never blocks or fails the sign-in.
+  Future<void> _recordLogin() async {
+    final uid = signedInAccount?.uid;
+    if (uid == null) return;
+    try {
+      final findPlace =
+          _findLoginPlace ??
+          (Firebase.apps.isNotEmpty ? currentLoginPlace : null);
+      final place = await findPlace?.call() ?? '';
+      await loginHistory.record(
+        uid,
+        place: place.length > 120 ? place.substring(0, 120) : place,
+        device: currentDeviceName(),
+      );
+    } catch (error) {
+      debugPrint('Login not added to the history: $error');
+    }
   }
 
   Future<void> signOut() async {

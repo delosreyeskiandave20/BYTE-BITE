@@ -21,23 +21,29 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
 
     return AppBar(
-      titleSpacing: isCompact ? 12 : 20,
-      title: Align(
-        alignment: Alignment.centerLeft,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: MotoScanWordmark(size: isCompact ? 21 : 23),
-        ),
+      automaticallyImplyLeading: false,
+      titleSpacing: isCompact ? 8 : 12,
+      title: Row(
+        children: [
+          // Opens the menu, which slides in from the left.
+          IconButton(
+            key: const ValueKey('menu-button'),
+            tooltip: tr('Menu'),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+            style: buttonStyle,
+            icon: const Icon(Icons.menu_rounded),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: MotoScanWordmark(size: isCompact ? 21 : 23),
+            ),
+          ),
+        ],
       ),
       actions: [
-        IconButton(
-          key: const ValueKey('language-button'),
-          tooltip: tr('Language'),
-          onPressed: () => showLanguagePicker(context),
-          style: buttonStyle,
-          icon: const Icon(Icons.translate_rounded),
-        ),
-        const SizedBox(width: 8),
         Padding(
           padding: EdgeInsets.only(right: isCompact ? 8 : 16),
           child: IconButton(

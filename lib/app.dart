@@ -274,6 +274,7 @@ class _MotoScanShellState extends State<_MotoScanShell> {
               onCategorySelected: (category) =>
                   _openCategory(context, category),
               onViewMotorcycles: () => _openMotorcycleBrowser(context),
+              onSearchQuery: (query) => _openSearch(query: query),
               shopStore: _shopStore,
               scrollController: _homeScrollController,
             ),

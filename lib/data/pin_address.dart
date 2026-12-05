@@ -50,6 +50,24 @@ Future<PinAddress> lookUpPinAddress(LatLng point, {http.Client? client}) async {
 }
 
 Future<PinAddress> _fromNominatim(http.Client client, LatLng point) async {
+  final address = await _nominatimAddress(client, point);
+  return address == null
+      ? const PinAddress.unknown()
+      : pinAddressFromOsm(address);
+}
+
+Future<PinAddress> _fromPhoton(http.Client client, LatLng point) async {
+  final properties = await _photonProperties(client, point);
+  return properties == null
+      ? const PinAddress.unknown()
+      : pinAddressFromPhoton(properties);
+}
+
+/// Nominatim's address parts at [point], or null when it could not answer.
+Future<Map<String, dynamic>?> _nominatimAddress(
+  http.Client client,
+  LatLng point,
+) async {
   final body = await _getJson(
     client,
     Uri.https('nominatim.openstreetmap.org', '/reverse', {
@@ -62,11 +80,14 @@ Future<PinAddress> _fromNominatim(http.Client client, LatLng point) async {
     }),
   );
   final address = body is Map<String, dynamic> ? body['address'] : null;
-  if (address is! Map<String, dynamic>) return const PinAddress.unknown();
-  return pinAddressFromOsm(address);
+  return address is Map<String, dynamic> ? address : null;
 }
 
-Future<PinAddress> _fromPhoton(http.Client client, LatLng point) async {
+/// Photon's description of [point], or null when it could not answer.
+Future<Map<String, dynamic>?> _photonProperties(
+  http.Client client,
+  LatLng point,
+) async {
   final body = await _getJson(
     client,
     Uri.https('photon.komoot.io', '/reverse', {
@@ -76,10 +97,53 @@ Future<PinAddress> _fromPhoton(http.Client client, LatLng point) async {
     }),
   );
   final features = body is Map<String, dynamic> ? body['features'] : null;
-  if (features is! List || features.isEmpty) return const PinAddress.unknown();
+  if (features is! List || features.isEmpty) return null;
   final properties = (features.first as Map<String, dynamic>)['properties'];
-  if (properties is! Map<String, dynamic>) return const PinAddress.unknown();
-  return pinAddressFromPhoton(properties);
+  return properties is Map<String, dynamic> ? properties : null;
+}
+
+/// The town or city and province at [point], anywhere, e.g. "Oroquieta
+/// City, Misamis Occidental"; null when it cannot be found. Used for the
+/// seller's login history, which keeps only this name, never coordinates.
+Future<String?> lookUpPlaceName(LatLng point, {http.Client? client}) async {
+  final httpClient = client ?? http.Client();
+  try {
+    var osm = kIsWeb ? null : await _nominatimAddress(httpClient, point);
+    if (osm == null) {
+      final photon = await _photonProperties(httpClient, point);
+      if (photon != null) {
+        osm = {
+          'city': ?photon['city'],
+          'county': ?photon['county'],
+          'state': ?photon['state'],
+        };
+      }
+    }
+    return osm == null ? null : placeNameFromOsm(osm);
+  } finally {
+    if (client == null) httpClient.close();
+  }
+}
+
+/// "Town, Province" from OpenStreetMap address parts. Towns in Misamis
+/// Occidental get their official names.
+@visibleForTesting
+String? placeNameFromOsm(Map<String, dynamic> osm) {
+  String? text(String key) {
+    final value = osm[key];
+    return value is String && value.trim().isNotEmpty ? value.trim() : null;
+  }
+
+  final town =
+      pinAddressFromOsm(osm).address?.city ??
+      text('city') ??
+      text('town') ??
+      text('municipality') ??
+      text('village') ??
+      text('county');
+  final province = text('state') ?? text('province') ?? text('region');
+  final parts = {?town, ?province};
+  return parts.isEmpty ? null : parts.join(', ');
 }
 
 /// Reads a Photon answer like an OpenStreetMap address.
