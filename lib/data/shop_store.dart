@@ -9,6 +9,7 @@ import '../models/shop.dart';
 import 'cloudinary_photo_storage.dart';
 import 'item_specs.dart';
 import 'login_history.dart';
+import 'owner_profile.dart';
 import 'owner_auth.dart';
 import 'product_photo_storage.dart';
 import 'owner_email_hash.dart';
@@ -33,7 +34,13 @@ class ShopStore extends ChangeNotifier {
     ProductPhotoStorage? photoStorage,
     LoginHistory? loginHistory,
     Future<String?> Function()? findLoginPlace,
+    OwnerProfileStore? ownerProfiles,
   }) {
+    _ownerProfiles =
+        ownerProfiles ??
+        (Firebase.apps.isNotEmpty
+            ? FirestoreOwnerProfileStore(FirebaseFirestore.instance)
+            : InMemoryOwnerProfileStore());
     _ownerAuth = ownerAuth ?? createOwnerAuth();
     _photoStorage = photoStorage;
     _findLoginPlace = findLoginPlace;
@@ -63,6 +70,13 @@ class ShopStore extends ChangeNotifier {
 
   /// The seller's sign-ins: when, the town, and the device.
   late final LoginHistory loginHistory;
+
+  late final OwnerProfileStore _ownerProfiles;
+
+  /// The signed-in seller's nickname, once loaded; null when none is set.
+  String? get nickname => _nickname;
+  String? _nickname;
+  String? _nicknameFor;
 
   /// Finds the town for a sign-in; swappable for tests. The app asks the
   /// phone's location (with permission) and keeps only the town's name.
@@ -272,11 +286,13 @@ class ShopStore extends ChangeNotifier {
   bool get isEmailVerified => signedInAccount?.emailVerified ?? false;
 
   void _listenToAuthState() {
-    _authStateSubscription = _ownerAuth?.authStateChanges().listen((_) {
+    _authStateSubscription = _ownerAuth?.authStateChanges().listen((account) {
       // Firebase also emits when ownership changes outside this device, so the
       // dashboard reacts instead of keeping a stale session.
       notifyListeners();
+      unawaited(_loadNickname(account?.uid));
     });
+    unawaited(_loadNickname(_ownerAuth?.currentAccount?.uid));
   }
 
   void _subscribeToShops() {
@@ -406,6 +422,90 @@ class ShopStore extends ChangeNotifier {
     await ownerAuth.signIn(email: normalizedEmail, password: password);
     notifyListeners();
     unawaited(_recordLogin());
+  }
+
+  /// Loads the nickname of the seller [uid]; clears it when signed out.
+  Future<void> _loadNickname(String? uid) async {
+    if (uid == _nicknameFor) return;
+    _nicknameFor = uid;
+    _nickname = null;
+    if (uid == null) {
+      notifyListeners();
+      return;
+    }
+    try {
+      final loaded = await _ownerProfiles.nickname(uid);
+      if (_nicknameFor != uid) return;
+      _nickname = loaded;
+      notifyListeners();
+    } catch (error) {
+      debugPrint('Nickname not loaded: $error');
+    }
+  }
+
+  /// Changes the seller's full name.
+  Future<void> updateFullName(String name) async {
+    final displayName = _requiredText(
+      name,
+      'Name',
+      maxLength: ownerDisplayNameMaxLength,
+    );
+    await _requireOwnerAuth().updateDisplayName(displayName);
+    notifyListeners();
+  }
+
+  /// Changes the nickname shown in the menu.
+  Future<void> setNickname(String nickname) async {
+    final uid = signedInAccount?.uid;
+    if (uid == null) throw StateError('Sign in first.');
+    final trimmed = _requiredText(
+      nickname,
+      'Nickname',
+      maxLength: ownerNicknameMaxLength,
+    );
+    await _ownerProfiles.setNickname(uid, trimmed);
+    _nickname = trimmed;
+    notifyListeners();
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (newPassword.length < ownerPasswordMinLength) {
+      throw StateError(
+        'Choose a password with at least $ownerPasswordMinLength characters.',
+      );
+    }
+    await _requireOwnerAuth().changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+  }
+
+  /// Deletes the seller's shop and items, nickname and account. The
+  /// password is checked first, so nothing is deleted when it is wrong.
+  Future<void> deleteAccount({required String password}) async {
+    final ownerAuth = _requireOwnerAuth();
+    final account = ownerAuth.currentAccount;
+    if (account == null) throw StateError('Sign in first.');
+    // Check the password before deleting anything.
+    await ownerAuth.changePassword(
+      currentPassword: password,
+      newPassword: password,
+    );
+    if (shopForOwner(account.email) != null) {
+      await deleteShop(ownerEmail: account.email);
+    }
+    try {
+      await _ownerProfiles.delete(account.uid);
+    } catch (error) {
+      debugPrint('Nickname not removed: $error');
+    }
+    await ownerAuth.deleteAccount(password: password);
+    _nickname = null;
+    _nicknameFor = null;
+    notifyListeners();
   }
 
   /// Adds this sign-in to the seller's login history, with the town when

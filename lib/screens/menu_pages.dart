@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -593,6 +594,355 @@ class AboutPage extends StatelessWidget {
           trailing: Icon(Icons.chevron_right_rounded, color: AppColors.muted),
           onTap: () =>
               showLicensePage(context: context, applicationName: 'MotoScan'),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------- Account & security
+
+/// A short, friendly reason for an account change that failed.
+String accountErrorMessage(Object error) {
+  if (error is FirebaseAuthException) {
+    return switch (error.code) {
+      'invalid-credential' ||
+      'wrong-password' ||
+      'user-mismatch' => 'The password is wrong.',
+      'weak-password' => 'Choose a stronger password.',
+      'requires-recent-login' => 'Please log out, sign in again, then try.',
+      'too-many-requests' => 'Too many tries. Wait a moment and try again.',
+      'network-request-failed' => 'No internet. Connect and try again.',
+      _ => error.message ?? 'Something went wrong. Try again.',
+    };
+  }
+  if (error is StateError) return error.message;
+  if (error is ArgumentError) return '${error.message}';
+  return 'Something went wrong. Try again.';
+}
+
+/// The seller's account: profile, nickname, password, and deleting it.
+class AccountSecurityPage extends StatelessWidget {
+  const AccountSecurityPage({required this.store, super.key});
+
+  final ShopStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final account = store.signedInAccount;
+        if (account == null) {
+          return const _MenuPage(
+            title: 'Account & security',
+            children: [
+              _Note(
+                key: ValueKey('account-signed-out'),
+                icon: Icons.lock_outline_rounded,
+                text: 'Sign in as a seller to manage your account.',
+              ),
+            ],
+          );
+        }
+        final fullName = account.displayName.isEmpty
+            ? tr('Not set')
+            : account.displayName;
+        return _MenuPage(
+          title: 'Account & security',
+          children: [
+            _Row(
+              icon: Icons.person_outline_rounded,
+              title: tr('Edit profile'),
+              subtitle: '$fullName · ${account.email}',
+              onTap: () => _editProfile(context, account.displayName),
+            ),
+            _Row(
+              icon: Icons.badge_outlined,
+              title: tr('Change nickname'),
+              subtitle: store.nickname ?? tr('Not set'),
+              onTap: () => _changeNickname(context),
+            ),
+            _Row(
+              icon: Icons.password_rounded,
+              title: tr('Change password'),
+              onTap: () => _changePassword(context),
+            ),
+            const SizedBox(height: 12),
+            Material(
+              color: AppColors.dangerSoft,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: AppColors.danger.withValues(alpha: 0.4),
+                ),
+              ),
+              child: ListTile(
+                key: const ValueKey('account-delete'),
+                leading: Icon(
+                  Icons.delete_forever_outlined,
+                  color: AppColors.danger,
+                ),
+                title: AppText(
+                  'Delete account',
+                  style: TextStyle(
+                    color: AppColors.danger,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                subtitle: AppText(
+                  'Removes your shop, items and account for good.',
+                  style: TextStyle(color: AppColors.danger),
+                ),
+                onTap: () => _deleteAccount(context),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Shows a form dialog; returns the typed values when saved.
+  Future<List<String>?> _form(
+    BuildContext context, {
+    required String title,
+    required List<_Field> fields,
+    String saveLabel = 'Save',
+    bool danger = false,
+    String? message,
+  }) {
+    return showDialog<List<String>>(
+      context: context,
+      builder: (context) => _FormDialog(
+        title: title,
+        fields: fields,
+        saveLabel: saveLabel,
+        danger: danger,
+        message: message,
+      ),
+    );
+  }
+
+  Future<void> _run(
+    BuildContext context,
+    Future<void> Function() change,
+    String done,
+  ) async {
+    // Each result replaces the last message at once.
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    try {
+      await change();
+      messenger.showSnackBar(SnackBar(content: AppText(done)));
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: AppText(accountErrorMessage(error)),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
+
+  Future<void> _editProfile(BuildContext context, String current) async {
+    final values = await _form(
+      context,
+      title: 'Edit profile',
+      fields: [_Field('account-full-name', 'Full name', initial: current)],
+    );
+    if (values == null || !context.mounted) return;
+    await _run(
+      context,
+      () => store.updateFullName(values[0]),
+      'Your profile was saved.',
+    );
+  }
+
+  Future<void> _changeNickname(BuildContext context) async {
+    final values = await _form(
+      context,
+      title: 'Change nickname',
+      message: 'Shown in the menu, e.g. "Signed in as Kian".',
+      fields: [
+        _Field(
+          'account-nickname',
+          'Nickname',
+          initial: store.nickname ?? '',
+          maxLength: 30,
+        ),
+      ],
+    );
+    if (values == null || !context.mounted) return;
+    await _run(
+      context,
+      () => store.setNickname(values[0]),
+      'Your nickname was saved.',
+    );
+  }
+
+  Future<void> _changePassword(BuildContext context) async {
+    final values = await _form(
+      context,
+      title: 'Change password',
+      fields: const [
+        _Field('account-current-password', 'Current password', secret: true),
+        _Field('account-new-password', 'New password', secret: true),
+        _Field(
+          'account-confirm-password',
+          'Confirm new password',
+          secret: true,
+        ),
+      ],
+    );
+    if (values == null || !context.mounted) return;
+    if (values[1] != values[2]) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const AppText('The new passwords do not match.'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      return;
+    }
+    await _run(
+      context,
+      () => store.changePassword(
+        currentPassword: values[0],
+        newPassword: values[1],
+      ),
+      'Your password was changed.',
+    );
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final values = await _form(
+      context,
+      title: 'Delete account?',
+      danger: true,
+      saveLabel: 'Delete account',
+      message:
+          'This deletes your shop, all its items, your nickname and your '
+          'account. It cannot be undone. Type your password to confirm.',
+      fields: const [
+        _Field('account-delete-password', 'Password', secret: true),
+      ],
+    );
+    if (values == null || !context.mounted) return;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    try {
+      await store.deleteAccount(password: values[0]);
+      messenger.showSnackBar(
+        const SnackBar(content: AppText('Your account was deleted.')),
+      );
+      navigator.pop();
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: AppText(accountErrorMessage(error)),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
+}
+
+class _Field {
+  const _Field(
+    this.key,
+    this.label, {
+    this.initial = '',
+    this.secret = false,
+    this.maxLength,
+  });
+
+  final String key;
+  final String label;
+  final String initial;
+  final bool secret;
+  final int? maxLength;
+}
+
+class _FormDialog extends StatefulWidget {
+  const _FormDialog({
+    required this.title,
+    required this.fields,
+    required this.saveLabel,
+    required this.danger,
+    this.message,
+  });
+
+  final String title;
+  final List<_Field> fields;
+  final String saveLabel;
+  final bool danger;
+  final String? message;
+
+  @override
+  State<_FormDialog> createState() => _FormDialogState();
+}
+
+class _FormDialogState extends State<_FormDialog> {
+  late final _controllers = [
+    for (final field in widget.fields)
+      TextEditingController(text: field.initial),
+  ];
+
+  @override
+  void dispose() {
+    for (final controller in _controllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: AppText(widget.title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.message case final message?) ...[
+              AppText(message, style: TextStyle(color: AppColors.inkSoft)),
+              const SizedBox(height: 12),
+            ],
+            for (final (index, field) in widget.fields.indexed) ...[
+              if (index > 0) const SizedBox(height: 10),
+              TextField(
+                key: ValueKey(field.key),
+                controller: _controllers[index],
+                obscureText: field.secret,
+                autocorrect: !field.secret,
+                enableSuggestions: !field.secret,
+                maxLength: field.maxLength,
+                decoration: InputDecoration(
+                  labelText: tr(field.label),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const AppText('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('account-form-save'),
+          style: widget.danger
+              ? FilledButton.styleFrom(backgroundColor: AppColors.danger)
+              : null,
+          onPressed: () =>
+              Navigator.of(context).pop([for (final c in _controllers) c.text]),
+          child: AppText(widget.saveLabel),
         ),
       ],
     );

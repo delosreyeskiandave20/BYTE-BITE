@@ -103,6 +103,18 @@ abstract class OwnerAuth {
   Future<void> refreshIdToken();
 
   Future<void> signOut();
+
+  /// Changes the signed-in owner's full name.
+  Future<OwnerAccount> updateDisplayName(String name);
+
+  /// Changes the password after checking the current one.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
+  /// Deletes the signed-in owner's account after checking the password.
+  Future<void> deleteAccount({required String password});
 }
 
 /// [OwnerAuth] backed exclusively by Firebase Authentication.
@@ -193,6 +205,42 @@ class FirebaseOwnerAuth implements OwnerAuth {
   @override
   Future<void> signOut() {
     return _auth.signOut();
+  }
+
+  @override
+  Future<OwnerAccount> updateDisplayName(String name) async {
+    final user = _requireSignedInUser();
+    await user.updateDisplayName(name.trim());
+    await user.reload();
+    return OwnerAccount.fromUser(_auth.currentUser ?? user);
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = await _reauthenticate(currentPassword);
+    await user.updatePassword(newPassword);
+  }
+
+  @override
+  Future<void> deleteAccount({required String password}) async {
+    final user = await _reauthenticate(password);
+    await user.delete();
+  }
+
+  /// Firebase asks for the password again before sensitive changes.
+  Future<User> _reauthenticate(String password) async {
+    final user = _requireSignedInUser();
+    final email = user.email;
+    if (email == null) {
+      throw StateError('This account has no email to check the password.');
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: email, password: password),
+    );
+    return user;
   }
 
   User _requireCredentialUser(UserCredential credential) {

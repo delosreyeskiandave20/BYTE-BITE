@@ -55,7 +55,6 @@ void main() {
       'menu-mode-online',
       'menu-seller-dashboard',
       'menu-scan-history',
-      'menu-login-history',
       'menu-report',
       'menu-help',
       'menu-about',
@@ -64,7 +63,8 @@ void main() {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
     expect(find.byKey(const ValueKey('menu-dark-mode')), findsNothing);
-    // Nobody is signed in: no Log out.
+    // Nobody is signed in: no Login history and no Log out.
+    expect(find.byKey(const ValueKey('menu-login-history')), findsNothing);
     expect(find.byKey(const ValueKey('menu-log-out')), findsNothing);
     // The translate button moved into the menu.
     expect(find.byKey(const ValueKey('language-button')), findsNothing);
@@ -93,10 +93,11 @@ void main() {
             onSellerDashboard: () {},
             onScanHistory: () {},
             onLoginHistory: () {},
+            onAccountSecurity: () {},
             onReport: () {},
             onHelp: () {},
             onAbout: () {},
-            sellerEmail: _owner,
+            sellerName: 'Kian',
             onLogOut: () => loggedOut = true,
           ),
           body: Builder(
@@ -110,7 +111,10 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('Signed in as $_owner'), findsOneWidget);
+    expect(find.text('Signed in as Kian'), findsOneWidget);
+    expect(find.textContaining('@'), findsNothing);
+    // Signed in: Login history is there.
+    expect(find.byKey(const ValueKey('menu-login-history')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('menu-log-out')));
     await tester.pumpAndSettle();
     expect(loggedOut, isTrue);
@@ -285,5 +289,156 @@ void main() {
     await tester.tap(find.text('What works offline?'));
     await tester.pumpAndSettle();
     expect(find.textContaining('work without signal'), findsOneWidget);
+  });
+
+  testWidgets('Settings and Support group their items', (tester) async {
+    _tallScreen(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          drawer: AppMenuDrawer(
+            onSellerDashboard: () {},
+            onScanHistory: () {},
+            onLoginHistory: () {},
+            onAccountSecurity: () {},
+            onReport: () {},
+            onHelp: () {},
+            onAbout: () {},
+            sellerName: 'Kian',
+            onLogOut: () {},
+          ),
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Scaffold.of(context).openDrawer(),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    double y(String key) => tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+    final settings = tester.getTopLeft(find.text('Settings')).dy;
+    final support = tester.getTopLeft(find.text('Support')).dy;
+    // Under Settings: language, account & security, login history.
+    for (final key in [
+      'menu-language',
+      'menu-account-security',
+      'menu-login-history',
+    ]) {
+      expect(y(key), greaterThan(settings), reason: key);
+      expect(y(key), lessThan(support), reason: key);
+    }
+    // Under Support: help, report, about.
+    for (final key in ['menu-help', 'menu-report', 'menu-about']) {
+      expect(y(key), greaterThan(support), reason: key);
+    }
+  });
+
+  Future<ShopStore> signedInStore() async {
+    final store = ShopStore(
+      ownerAuth: FakeOwnerAuth(),
+      loginHistory: InMemoryLoginHistory(),
+      findLoginPlace: () async => null,
+    );
+    addTearDown(store.dispose);
+    await store.createOwner(
+      name: 'Kian Dave',
+      email: _owner,
+      password: 'temporary123',
+    );
+    await store.saveShop(
+      ownerEmail: _owner,
+      name: 'Kian Moto',
+      location: 'Oroquieta City, Misamis Occidental',
+      description: '',
+    );
+    return store;
+  }
+
+  Future<void> fillForm(WidgetTester tester, Map<String, String> fields) async {
+    for (final entry in fields.entries) {
+      await tester.enterText(find.byKey(ValueKey(entry.key)), entry.value);
+    }
+    await tester.tap(find.byKey(const ValueKey('account-form-save')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('account: edit profile, nickname and password', (tester) async {
+    _tallScreen(tester);
+    final store = await signedInStore();
+    await tester.pumpWidget(
+      MaterialApp(home: AccountSecurityPage(store: store)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Edit profile'));
+    await tester.pumpAndSettle();
+    await fillForm(tester, {'account-full-name': 'Kian Dave De Los Reyes'});
+    expect(store.signedInAccount!.displayName, 'Kian Dave De Los Reyes');
+
+    await tester.tap(find.text('Change nickname'));
+    await tester.pumpAndSettle();
+    await fillForm(tester, {'account-nickname': 'Kian'});
+    expect(store.nickname, 'Kian');
+    expect(find.text('Kian'), findsOneWidget);
+
+    // Wrong current password: not changed.
+    await tester.tap(find.text('Change password'));
+    await tester.pumpAndSettle();
+    await fillForm(tester, {
+      'account-current-password': 'wrong-pass',
+      'account-new-password': 'newpassword1',
+      'account-confirm-password': 'newpassword1',
+    });
+    expect(find.text('The password is wrong.'), findsOneWidget);
+
+    await tester.tap(find.text('Change password'));
+    await tester.pumpAndSettle();
+    await fillForm(tester, {
+      'account-current-password': 'temporary123',
+      'account-new-password': 'newpassword1',
+      'account-confirm-password': 'newpassword1',
+    });
+    await store.signOut();
+    await store.signIn(email: _owner, password: 'newpassword1');
+    expect(store.signedInAccount, isNotNull);
+  });
+
+  testWidgets('deleting the account needs the password', (tester) async {
+    _tallScreen(tester);
+    final store = await signedInStore();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AccountSecurityPage(store: store),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // A wrong password deletes nothing.
+    await tester.tap(find.byKey(const ValueKey('account-delete')));
+    await tester.pumpAndSettle();
+    await fillForm(tester, {'account-delete-password': 'wrong-pass'});
+    expect(store.signedInAccount, isNotNull);
+    expect(store.shopForOwner(_owner), isNotNull);
+
+    await tester.tap(find.byKey(const ValueKey('account-delete')));
+    await tester.pumpAndSettle();
+    await fillForm(tester, {'account-delete-password': 'temporary123'});
+    expect(store.signedInAccount, isNull);
+    expect(store.shopForOwner(_owner), isNull);
+    // Back where it was opened from.
+    expect(find.text('open'), findsOneWidget);
   });
 }

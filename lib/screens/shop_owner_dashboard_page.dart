@@ -533,31 +533,6 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     }
   }
 
-  Future<void> _signOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const AppText('Sign out?'),
-        content: const AppText(
-          'You will need to sign in again to manage your shop.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const AppText('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const AppText('Sign out'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    await widget.store.signOut();
-    if (mounted) widget.onDone();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -570,13 +545,6 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
         ),
         title: const AppText('Manage your shop'),
         backgroundColor: AppColors.paper,
-        actions: [
-          IconButton(
-            tooltip: tr('Sign out'),
-            onPressed: _saving ? null : _signOut,
-            icon: const Icon(Icons.logout_rounded),
-          ),
-        ],
       ),
       body: OnlineOnly(
         title: tr('Your shop needs internet'),

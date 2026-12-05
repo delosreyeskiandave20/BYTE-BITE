@@ -86,6 +86,53 @@ class FakeOwnerAuth implements OwnerAuth {
     _stateController.add(null);
   }
 
+  @override
+  Future<OwnerAccount> updateDisplayName(String name) async {
+    final account = _current;
+    if (account == null) {
+      throw StateError('Sign in with your shop owner account first.');
+    }
+    final updated = OwnerAccount(
+      uid: account.uid,
+      email: account.email,
+      displayName: name.trim(),
+      emailVerified: account.emailVerified,
+    );
+    _current = updated;
+    _accounts[updated.email] = _FakeAccount(
+      account: updated,
+      password: _accounts[updated.email]!.password,
+    );
+    _stateController.add(updated);
+    return updated;
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final account = _current!;
+    if (_accounts[account.email]!.password != currentPassword) {
+      throw FirebaseAuthException(code: 'invalid-credential');
+    }
+    _accounts[account.email] = _FakeAccount(
+      account: account,
+      password: newPassword,
+    );
+  }
+
+  @override
+  Future<void> deleteAccount({required String password}) async {
+    final account = _current!;
+    if (_accounts[account.email]!.password != password) {
+      throw FirebaseAuthException(code: 'invalid-credential');
+    }
+    _accounts.remove(account.email);
+    _current = null;
+    _stateController.add(null);
+  }
+
   /// Simulates the owner following the verification link.
   void markEmailVerified() {
     final account = _current;

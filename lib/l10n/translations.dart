@@ -486,14 +486,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Ipadala ulit ang email',
     'ceb': 'Ipadala pag-usab ang email',
   },
-  'Sign out': {'fil': 'Mag-sign out', 'ceb': 'Mag-sign out'},
-  'Sign out?': {'fil': 'Mag-sign out?', 'ceb': 'Mag-sign out?'},
-  'You will need to sign in again to manage your shop.': {
-    'fil': 'Kailangan mong mag-sign in ulit para pamahalaan ang shop mo.',
-    'ceb':
-        'Kinahanglan nimo mag-sign in pag-usab aron madumala ang imong '
-        'shop.',
-  },
   'Shop picture': {'fil': 'Litrato ng shop', 'ceb': 'Litrato sa shop'},
   'Shown on the shop list and at the top of your shop page.': {
     'fil': 'Makikita sa listahan ng shop at sa itaas ng page ng shop mo.',
@@ -975,9 +967,9 @@ const translations = <String, Map<String, String>>{
   'Online': {'fil': 'Online', 'ceb': 'Online'},
   'Offline': {'fil': 'Offline', 'ceb': 'Offline'},
   'Settings': {'fil': 'Mga setting', 'ceb': 'Mga setting'},
-  'Signed in as {email}': {
-    'fil': 'Naka-sign in bilang {email}',
-    'ceb': 'Naka-sign in isip {email}',
+  'Signed in as {name}': {
+    'fil': 'Naka-sign in bilang {name}',
+    'ceb': 'Naka-sign in isip {name}',
   },
   'Seller dashboard': {
     'fil': 'Dashboard ng nagbebenta',
@@ -1152,5 +1144,100 @@ const translations = <String, Map<String, String>>{
   'Open-source licenses': {
     'fil': 'Mga open-source na lisensya',
     'ceb': 'Mga open-source nga lisensya',
+  },
+  'Support': {'fil': 'Suporta', 'ceb': 'Suporta'},
+  'Account & security': {
+    'fil': 'Account at seguridad',
+    'ceb': 'Account ug seguridad',
+  },
+  'Profile, nickname, password': {
+    'fil': 'Profile, palayaw, password',
+    'ceb': 'Profile, angga, password',
+  },
+  'Edit profile': {'fil': 'I-edit ang profile', 'ceb': 'I-edit ang profile'},
+  'Change nickname': {'fil': 'Palitan ang palayaw', 'ceb': 'Ilisan ang angga'},
+  'Change password': {
+    'fil': 'Palitan ang password',
+    'ceb': 'Ilisan ang password',
+  },
+  'Delete account': {
+    'fil': 'Burahin ang account',
+    'ceb': 'Panason ang account',
+  },
+  'Delete account?': {
+    'fil': 'Burahin ang account?',
+    'ceb': 'Panason ang account?',
+  },
+  'Removes your shop, items and account for good.': {
+    'fil': 'Tuluyang buburahin ang iyong shop, mga item at account.',
+    'ceb': 'Tangtangon sa hingpit ang imong shop, mga item ug account.',
+  },
+  'This deletes your shop, all its items, your nickname and your account. It cannot be undone. Type your password to confirm.':
+      {
+        'fil': 'Buburahin nito ang iyong shop, lahat ng item, palayaw at account mo. Hindi na ito maibabalik. I-type ang password mo para kumpirmahin.',
+        'ceb': 'Panason niini ang imong shop, tanang item, angga ug account nimo. Dili na kini mabalik. I-type ang imong password aron kumpirmahon.',
+      },
+  'Sign in as a seller to manage your account.': {
+    'fil': 'Mag-sign in bilang nagbebenta para pamahalaan ang iyong account.',
+    'ceb': 'Pag-sign in isip tigbaligya aron madumala ang imong account.',
+  },
+  'Not set': {'fil': 'Wala pa', 'ceb': 'Wala pa'},
+  'Nickname': {'fil': 'Palayaw', 'ceb': 'Angga'},
+  'Shown in the menu, e.g. "Signed in as Kian".': {
+    'fil': 'Makikita sa menu, hal. "Naka-sign in bilang Kian".',
+    'ceb': 'Makita sa menu, pananglitan "Naka-sign in isip Kian".',
+  },
+  'Current password': {
+    'fil': 'Kasalukuyang password',
+    'ceb': 'Karon nga password',
+  },
+  'New password': {'fil': 'Bagong password', 'ceb': 'Bag-ong password'},
+  'Confirm new password': {
+    'fil': 'Kumpirmahin ang bagong password',
+    'ceb': 'Kumpirmaha ang bag-ong password',
+  },
+  'The new passwords do not match.': {
+    'fil': 'Hindi magkatugma ang mga bagong password.',
+    'ceb': 'Dili managsama ang mga bag-ong password.',
+  },
+  'Your profile was saved.': {
+    'fil': 'Na-save ang iyong profile.',
+    'ceb': 'Na-save ang imong profile.',
+  },
+  'Your nickname was saved.': {
+    'fil': 'Na-save ang iyong palayaw.',
+    'ceb': 'Na-save ang imong angga.',
+  },
+  'Your password was changed.': {
+    'fil': 'Napalitan na ang iyong password.',
+    'ceb': 'Nailisan na ang imong password.',
+  },
+  'Your account was deleted.': {
+    'fil': 'Nabura na ang iyong account.',
+    'ceb': 'Napapas na ang imong account.',
+  },
+  'The password is wrong.': {
+    'fil': 'Mali ang password.',
+    'ceb': 'Sayop ang password.',
+  },
+  'Choose a stronger password.': {
+    'fil': 'Pumili ng mas matibay na password.',
+    'ceb': 'Pagpili og mas lig-on nga password.',
+  },
+  'Please log out, sign in again, then try.': {
+    'fil': 'Mag-log out, mag-sign in ulit, saka subukan.',
+    'ceb': 'Pag-log out, pag-sign in pag-usab, dayon sulayi.',
+  },
+  'Too many tries. Wait a moment and try again.': {
+    'fil': 'Masyadong maraming subok. Maghintay sandali at subukang muli.',
+    'ceb': 'Daghan na kaayong pagsulay. Paghulat kadiyot ug sulayi pag-usab.',
+  },
+  'No internet. Connect and try again.': {
+    'fil': 'Walang internet. Kumonekta at subukang muli.',
+    'ceb': 'Walay internet. Pagkonektar ug sulayi pag-usab.',
+  },
+  'Something went wrong. Try again.': {
+    'fil': 'May nagkamali. Subukang muli.',
+    'ceb': 'Adunay sayop. Sulayi pag-usab.',
   },
 };

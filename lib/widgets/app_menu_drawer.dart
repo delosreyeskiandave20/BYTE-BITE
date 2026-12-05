@@ -6,18 +6,20 @@ import '../theme/app_theme.dart';
 import 'home_app_bar.dart' show showLanguagePicker;
 import 'motoscan_wordmark.dart';
 
-/// The menu that slides in from the left: scan and login history, report,
-/// help and about, then Settings (language) and Log out.
+/// The menu that slides in from the left: the seller dashboard and scan
+/// history, then Settings (language, account & security, login history),
+/// Support (help, report, about) and Log out.
 class AppMenuDrawer extends StatelessWidget {
   const AppMenuDrawer({
     required this.onSellerDashboard,
     required this.onScanHistory,
     required this.onLoginHistory,
+    required this.onAccountSecurity,
     required this.onReport,
     required this.onHelp,
     required this.onAbout,
     this.onLogOut,
-    this.sellerEmail,
+    this.sellerName,
     super.key,
   });
 
@@ -25,6 +27,9 @@ class AppMenuDrawer extends StatelessWidget {
   final VoidCallback onSellerDashboard;
   final VoidCallback onScanHistory;
   final VoidCallback onLoginHistory;
+
+  /// Opens Account & security: profile, nickname, password, deleting it.
+  final VoidCallback onAccountSecurity;
   final VoidCallback onReport;
   final VoidCallback onHelp;
   final VoidCallback onAbout;
@@ -32,8 +37,9 @@ class AppMenuDrawer extends StatelessWidget {
   /// Logs the seller out; null when no seller is signed in.
   final VoidCallback? onLogOut;
 
-  /// The signed-in seller's email, shown at the top; null when signed out.
-  final String? sellerEmail;
+  /// The signed-in seller's nickname, shown at the top; null when signed
+  /// out. Account & security and Login history show only when it is set.
+  final String? sellerName;
 
   @override
   Widget build(BuildContext context) {
@@ -84,12 +90,12 @@ class AppMenuDrawer extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (sellerEmail case final email?)
+                if (sellerName case final name?)
                   Padding(
                     key: const ValueKey('menu-signed-in-as'),
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                     child: Text(
-                      tr('Signed in as {email}', {'email': email}),
+                      tr('Signed in as {name}', {'name': name}),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: AppColors.inkSoft, fontSize: 12),
@@ -112,31 +118,10 @@ class AppMenuDrawer extends StatelessWidget {
                   'Scan history',
                   onScanHistory,
                 ),
-                item(
-                  'menu-login-history',
-                  Icons.history_rounded,
-                  'Login history',
-                  onLoginHistory,
-                  subtitle: 'Date, time, device and place',
-                ),
-                item(
-                  'menu-report',
-                  Icons.flag_outlined,
-                  'Report a problem',
-                  onReport,
-                ),
-                item('menu-help', Icons.help_outline_rounded, 'Help', onHelp),
-                item(
-                  'menu-about',
-                  Icons.info_outline_rounded,
-                  'About MotoScan',
-                  onAbout,
-                  subtitle: 'Version and developers',
-                ),
                 const SizedBox(height: 6),
                 Divider(height: 1, color: AppColors.line),
 
-                // Settings.
+                // Settings: language, and the seller's account.
                 const _SectionTitle('Settings'),
                 ListTile(
                   key: const ValueKey('menu-language'),
@@ -153,6 +138,41 @@ class AppMenuDrawer extends StatelessWidget {
                     style: TextStyle(color: AppColors.muted),
                   ),
                   onTap: () => showLanguagePicker(context),
+                ),
+                // Only for a signed-in seller account.
+                if (sellerName != null) ...[
+                  item(
+                    'menu-account-security',
+                    Icons.manage_accounts_outlined,
+                    'Account & security',
+                    onAccountSecurity,
+                    subtitle: 'Profile, nickname, password',
+                  ),
+                  item(
+                    'menu-login-history',
+                    Icons.history_rounded,
+                    'Login history',
+                    onLoginHistory,
+                    subtitle: 'Date, time, device and place',
+                  ),
+                ],
+                Divider(height: 1, color: AppColors.line),
+
+                // Support: help, reporting a problem, and about the app.
+                const _SectionTitle('Support'),
+                item('menu-help', Icons.help_outline_rounded, 'Help', onHelp),
+                item(
+                  'menu-report',
+                  Icons.flag_outlined,
+                  'Report a problem',
+                  onReport,
+                ),
+                item(
+                  'menu-about',
+                  Icons.info_outline_rounded,
+                  'About MotoScan',
+                  onAbout,
+                  subtitle: 'Version and developers',
                 ),
                 if (onLogOut case final logOut?) ...[
                   Divider(height: 1, color: AppColors.line),

@@ -256,6 +256,17 @@ service cloud.firestore {
     // owners/{uid}/logins: when, the town (never exact coordinates) and the
     // device of each sign-in. Only the seller reads or adds their own, the
     // time is the server's, and entries can never be changed or removed.
+    // owners/{uid}: the seller's nickname, shown in the menu. Only the seller
+    // reads or changes it, or removes it when deleting their account.
+    match /owners/{uid} {
+      allow read, delete: if isRealOwner(uid);
+      allow create, update: if isRealOwner(uid)
+        && request.resource.data.keys().hasOnly(['nickname'])
+        && request.resource.data.nickname is string
+        && request.resource.data.nickname.size() >= 1
+        && request.resource.data.nickname.size() <= 30;
+    }
+
     match /owners/{uid}/logins/{loginId} {
       allow read: if isRealOwner(uid);
       allow create: if isRealOwner(uid)

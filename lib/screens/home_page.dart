@@ -42,6 +42,17 @@ class MotoScanHomePage extends StatefulWidget {
 }
 
 class _MotoScanHomePageState extends State<MotoScanHomePage> {
+  /// The signed-in seller's nickname, else their name from sign-up, else
+  /// the start of their email; null when nobody is signed in.
+  String? _sellerNickname() {
+    final account = widget.shopStore.signedInAccount;
+    if (account == null) return null;
+    final nickname = widget.shopStore.nickname?.trim() ?? '';
+    if (nickname.isNotEmpty) return nickname;
+    final name = account.displayName.trim();
+    return name.isNotEmpty ? name : account.email.split('@').first;
+  }
+
   void _open(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
@@ -51,35 +62,41 @@ class _MotoScanHomePageState extends State<MotoScanHomePage> {
       backgroundColor: AppColors.paper,
       appBar: HomeAppBar(onSearch: widget.onSearch),
       // The menu slides in from the left.
-      drawer: AppMenuDrawer(
-        onSellerDashboard: widget.onOwnerSignIn,
-        onScanHistory: () => _open(
-          ScanHistoryPage(
-            onSearch: (query) {
-              Navigator.of(context).pop();
-              (widget.onSearchQuery ?? (_) => widget.onSearch())(query);
-            },
-          ),
-        ),
-        onLoginHistory: () => _open(
-          LoginHistoryPage(
-            store: widget.shopStore,
-            onSellerSignIn: widget.onOwnerSignIn,
-          ),
-        ),
-        onReport: () => _open(const ReportPage()),
-        onHelp: () => _open(const HelpPage()),
-        onAbout: () => _open(const AboutPage()),
-        sellerEmail: widget.shopStore.signedInEmail,
-        onLogOut: widget.shopStore.signedInEmail == null
-            ? null
-            : () async {
-                final messenger = ScaffoldMessenger.of(context);
-                await widget.shopStore.signOut();
-                messenger.showSnackBar(
-                  const SnackBar(content: AppText('You are logged out.')),
-                );
+      // Follows sign-in, sign-out and nickname changes.
+      drawer: ListenableBuilder(
+        listenable: widget.shopStore,
+        builder: (context, _) => AppMenuDrawer(
+          onSellerDashboard: widget.onOwnerSignIn,
+          onScanHistory: () => _open(
+            ScanHistoryPage(
+              onSearch: (query) {
+                Navigator.of(context).pop();
+                (widget.onSearchQuery ?? (_) => widget.onSearch())(query);
               },
+            ),
+          ),
+          onAccountSecurity: () =>
+              _open(AccountSecurityPage(store: widget.shopStore)),
+          onLoginHistory: () => _open(
+            LoginHistoryPage(
+              store: widget.shopStore,
+              onSellerSignIn: widget.onOwnerSignIn,
+            ),
+          ),
+          onReport: () => _open(const ReportPage()),
+          onHelp: () => _open(const HelpPage()),
+          onAbout: () => _open(const AboutPage()),
+          sellerName: _sellerNickname(),
+          onLogOut: widget.shopStore.signedInEmail == null
+              ? null
+              : () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  await widget.shopStore.signOut();
+                  messenger.showSnackBar(
+                    const SnackBar(content: AppText('You are logged out.')),
+                  );
+                },
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
