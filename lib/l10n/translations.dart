@@ -971,4 +971,186 @@ const translations = <String, Map<String, String>>{
     'fil': 'Nananatili ang pin sa shop mo. I-drag ang mapa para tumingin sa paligid.',
     'ceb': 'Magpabilin ang pin sa imong shop. I-drag ang mapa aron motan-aw sa palibot.',
   },
+  'Menu': {'fil': 'Menu', 'ceb': 'Menu'},
+  'Online': {'fil': 'Online', 'ceb': 'Online'},
+  'Offline': {'fil': 'Offline', 'ceb': 'Offline'},
+  'Settings': {'fil': 'Mga setting', 'ceb': 'Mga setting'},
+  'Signed in as {email}': {
+    'fil': 'Naka-sign in bilang {email}',
+    'ceb': 'Naka-sign in isip {email}',
+  },
+  'Seller dashboard': {
+    'fil': 'Dashboard ng nagbebenta',
+    'ceb': 'Dashboard sa tigbaligya',
+  },
+  'Manage your shop and items': {
+    'fil': 'Pamahalaan ang iyong shop at mga item',
+    'ceb': 'Dumala sa imong shop ug mga item',
+  },
+  'Scan history': {
+    'fil': 'Kasaysayan ng pag-scan',
+    'ceb': 'Kasaysayan sa pag-scan',
+  },
+  'Login history': {
+    'fil': 'Kasaysayan ng pag-login',
+    'ceb': 'Kasaysayan sa pag-login',
+  },
+  'Date, time, device and place': {
+    'fil': 'Petsa, oras, device at lugar',
+    'ceb': 'Petsa, oras, device ug lugar',
+  },
+  'Report a problem': {
+    'fil': 'Mag-ulat ng problema',
+    'ceb': 'Pag-report og problema',
+  },
+  'Help': {'fil': 'Tulong', 'ceb': 'Tabang'},
+  'About MotoScan': {'fil': 'Tungkol sa MotoScan', 'ceb': 'Bahin sa MotoScan'},
+  'Version and developers': {
+    'fil': 'Bersyon at mga developer',
+    'ceb': 'Bersyon ug mga developer',
+  },
+  'Log out': {'fil': 'Mag-log out', 'ceb': 'Pag-log out'},
+  'You are logged out.': {
+    'fil': 'Naka-log out ka na.',
+    'ceb': 'Naka-log out na ka.',
+  },
+  'Clear': {'fil': 'Burahin', 'ceb': 'Panas-a'},
+  'Clear scan history?': {
+    'fil': 'Burahin ang kasaysayan ng pag-scan?',
+    'ceb': 'Panas-on ang kasaysayan sa pag-scan?',
+  },
+  'This removes every scan from this phone.': {
+    'fil': 'Mabubura ang lahat ng scan sa phone na ito.',
+    'ceb': 'Mapapas ang tanang scan niini nga phone.',
+  },
+  'No scans yet. Parts you identify with Scan will show here, even offline.': {
+    'fil': 'Wala pang scan. Lalabas dito ang mga piyesang natukoy mo gamit ang Scan, kahit offline.',
+    'ceb': 'Wala pay scan. Makita dinhi ang mga piyesa nga imong nailhan gamit ang Scan, bisan offline.',
+  },
+  'When and where your seller account was signed in. Only the town is saved, never your exact location.':
+      {
+        'fil': 'Kailan at saan nag-sign in ang iyong seller account. Bayan lang ang sine-save, hindi ang eksaktong lokasyon mo.',
+        'ceb': 'Kanus-a ug asa nag-sign in ang imong seller account. Lungsod lang ang gi-save, dili ang eksaktong lokasyon nimo.',
+      },
+  'Sign in as a seller to see your login history.': {
+    'fil': 'Mag-sign in bilang nagbebenta para makita ang iyong kasaysayan ng pag-login.',
+    'ceb': 'Pag-sign in isip tigbaligya aron makita ang imong kasaysayan sa pag-login.',
+  },
+  'Seller sign in': {
+    'fil': 'Mag-sign in bilang nagbebenta',
+    'ceb': 'Pag-sign in isip tigbaligya',
+  },
+  'Could not load your login history. Check your internet and try again.': {
+    'fil': 'Hindi ma-load ang iyong kasaysayan ng pag-login. Tingnan ang internet at subukang muli.',
+    'ceb': 'Dili ma-load ang imong kasaysayan sa pag-login. Susiha ang internet ug sulayi pag-usab.',
+  },
+  'No sign-ins recorded yet. Your next sign-in will show here.': {
+    'fil': 'Wala pang naitalang pag-sign in. Lalabas dito ang susunod mong pag-sign in.',
+    'ceb': 'Wala pay natala nga pag-sign in. Makita dinhi ang sunod nimong pag-sign in.',
+  },
+  'Location not available': {'fil': 'Walang lokasyon', 'ceb': 'Walay lokasyon'},
+  'Latest': {'fil': 'Pinakabago', 'ceb': 'Pinakabag-o'},
+  'What went wrong? The MotoScan team reads every report.': {
+    'fil': 'Ano ang nangyari? Binabasa ng MotoScan team ang bawat ulat.',
+    'ceb': 'Unsay nahitabo? Gibasa sa MotoScan team ang matag report.',
+  },
+  'Something is not working': {
+    'fil': 'May hindi gumagana',
+    'ceb': 'Adunay dili molihok',
+  },
+  'Wrong part or size information': {
+    'fil': 'Maling impormasyon ng piyesa o sukat',
+    'ceb': 'Sayop nga impormasyon sa piyesa o sukod',
+  },
+  'A problem with a shop': {
+    'fil': 'Problema sa isang shop',
+    'ceb': 'Problema sa usa ka shop',
+  },
+  'Something else': {'fil': 'Iba pa', 'ceb': 'Uban pa'},
+  'Describe the problem': {
+    'fil': 'Ilarawan ang problema',
+    'ceb': 'Ihulagway ang problema',
+  },
+  'Send report': {'fil': 'Ipadala ang ulat', 'ceb': 'Ipadala ang report'},
+  'Please describe the problem in a few words.': {
+    'fil': 'Pakilarawan ang problema sa ilang salita.',
+    'ceb': 'Palihug ihulagway ang problema sa pipila ka pulong.',
+  },
+  'Thank you! Your report was sent.': {
+    'fil': 'Salamat! Naipadala na ang iyong ulat.',
+    'ceb': 'Salamat! Napadala na ang imong report.',
+  },
+  'Could not send your report. Check your internet and try again.': {
+    'fil': 'Hindi maipadala ang iyong ulat. Tingnan ang internet at subukang muli.',
+    'ceb': 'Dili mapadala ang imong report. Susiha ang internet ug sulayi pag-usab.',
+  },
+  'How do I find a part?': {
+    'fil': 'Paano ako maghahanap ng piyesa?',
+    'ceb': 'Unsaon nako pagpangita og piyesa?',
+  },
+  'Tap Search on the home screen and type the part, or open a category like Engine or Electrical. Choose your motorcycle to see parts that fit it.':
+      {
+        'fil': 'Pindutin ang Search sa home screen at i-type ang piyesa, o buksan ang isang kategorya tulad ng Engine o Electrical. Piliin ang motor mo para makita ang mga piyesang sakto rito.',
+        'ceb': 'Pindota ang Search sa home screen ug i-type ang piyesa, o ablihi ang usa ka kategorya sama sa Engine o Electrical. Pilia ang imong motor aron makita ang mga piyesa nga haom niini.',
+      },
+  'How does Scan work?': {
+    'fil': 'Paano gumagana ang Scan?',
+    'ceb': 'Giunsa pagtrabaho sa Scan?',
+  },
+  'Open Scan, take a clear photo of the part, and the AI names it. Scan needs internet. Your past scans are in Scan history.':
+      {
+        'fil': 'Buksan ang Scan, kumuha ng malinaw na litrato ng piyesa, at papangalanan ito ng AI. Kailangan ng internet ang Scan. Nasa Kasaysayan ng pag-scan ang mga nakaraan mong scan.',
+        'ceb': 'Ablihi ang Scan, pagkuha og klaro nga litrato sa piyesa, ug nganlan kini sa AI. Nagkinahanglan og internet ang Scan. Anaa sa Kasaysayan sa pag-scan ang imong mga nangaging scan.',
+      },
+  'Where are the sizes for my motorcycle?': {
+    'fil': 'Nasaan ang mga sukat para sa motor ko?',
+    'ceb': 'Asa ang mga sukod para sa akong motor?',
+  },
+  'Open Motorcycle sizes from the home screen to see tires, oil, battery, spark plug and more for each model. Sizes work offline.':
+      {
+        'fil': 'Buksan ang Motorcycle sizes sa home screen para makita ang gulong, langis, baterya, spark plug at iba pa sa bawat modelo. Gumagana ang mga sukat kahit offline.',
+        'ceb': 'Ablihi ang Motorcycle sizes sa home screen aron makita ang ligid, lana, baterya, spark plug ug uban pa sa matag modelo. Molihok ang mga sukod bisan offline.',
+      },
+  'How do I buy from a shop?': {
+    'fil': 'Paano ako bibili sa isang shop?',
+    'ceb': 'Unsaon nako pagpalit sa usa ka shop?',
+  },
+  'Open the Shop tab, pick a shop and message the seller in the app. Shops need internet.':
+      {
+        'fil': 'Buksan ang Shop tab, pumili ng shop at mag-message sa nagbebenta sa app. Kailangan ng internet ang mga shop.',
+        'ceb': 'Ablihi ang Shop tab, pagpili og shop ug mag-message sa tigbaligya sa app. Nagkinahanglan og internet ang mga shop.',
+      },
+  'What works offline?': {
+    'fil': 'Ano ang gumagana kahit offline?',
+    'ceb': 'Unsay molihok bisan offline?',
+  },
+  'Searching parts, motorcycle sizes, scan history and a saved shop work without signal. Shops, messages, Scan and the seller dashboard need internet.':
+      {
+        'fil': 'Gumagana kahit walang signal ang paghahanap ng piyesa, mga sukat ng motor, kasaysayan ng pag-scan at naka-save na shop. Kailangan ng internet ang mga shop, mensahe, Scan at dashboard ng nagbebenta.',
+        'ceb': 'Molihok bisan walay signal ang pagpangita og piyesa, mga sukod sa motor, kasaysayan sa pag-scan ug na-save nga shop. Nagkinahanglan og internet ang mga shop, mensahe, Scan ug dashboard sa tigbaligya.',
+      },
+  'I sell parts. How do I list my shop?': {
+    'fil': 'Nagbebenta ako ng piyesa. Paano ko ilalagay ang shop ko?',
+    'ceb': 'Nagbaligya ko og piyesa. Unsaon nako pagbutang sa akong shop?',
+  },
+  'Open Seller dashboard from the menu, create a seller account, then add your shop details, picture, location and items.':
+      {
+        'fil': 'Buksan ang Dashboard ng nagbebenta sa menu, gumawa ng seller account, saka idagdag ang detalye, litrato, lokasyon at mga item ng shop mo.',
+        'ceb': 'Ablihi ang Dashboard sa tigbaligya sa menu, paghimo og seller account, dayon idugang ang detalye, litrato, lokasyon ug mga item sa imong shop.',
+      },
+  'Find motorcycle parts that fit, check sizes, and buy from local shops.': {
+    'fil': 'Maghanap ng piyesang sakto sa motor mo, tingnan ang mga sukat, at bumili sa mga lokal na shop.',
+    'ceb': 'Pangitag piyesa nga haom sa imong motor, susiha ang mga sukod, ug palit sa mga lokal nga shop.',
+  },
+  'Version': {'fil': 'Bersyon', 'ceb': 'Bersyon'},
+  'Developers': {'fil': 'Mga developer', 'ceb': 'Mga developer'},
+  'Capstone project': {'fil': 'Capstone project', 'ceb': 'Capstone project'},
+  'Made by the Byte & Bite team as a capstone project.': {
+    'fil': 'Ginawa ng Byte & Bite team bilang capstone project.',
+    'ceb': 'Gihimo sa Byte & Bite team isip capstone project.',
+  },
+  'Open-source licenses': {
+    'fil': 'Mga open-source na lisensya',
+    'ceb': 'Mga open-source nga lisensya',
+  },
 };

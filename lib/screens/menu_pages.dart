@@ -109,30 +109,33 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      // A Material card, so the tap ripple shows on it.
+      child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: highlighted ? AppColors.primary : AppColors.line,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: highlighted ? AppColors.primary : AppColors.line,
+          ),
         ),
-      ),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        leading: Icon(
-          icon,
-          color: highlighted ? AppColors.primary : AppColors.muted,
+        child: ListTile(
+          leading: Icon(
+            icon,
+            color: highlighted ? AppColors.primary : AppColors.muted,
+          ),
+          title: Text(
+            title,
+            style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800),
+          ),
+          subtitle: subtitle == null
+              ? null
+              : Text(subtitle!, style: TextStyle(color: AppColors.muted)),
+          trailing: trailing,
+          onTap: onTap,
         ),
-        title: Text(
-          title,
-          style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800),
-        ),
-        subtitle: subtitle == null
-            ? null
-            : Text(subtitle!, style: TextStyle(color: AppColors.muted)),
-        trailing: trailing,
-        onTap: onTap,
       ),
     );
   }
@@ -490,34 +493,37 @@ class HelpPage extends StatelessWidget {
       title: 'Help',
       children: [
         for (final (icon, question, answer) in _topics)
-          Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: Theme(
-              // No divider lines inside the open answer.
-              data: Theme.of(context)
-                  .copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                leading: Icon(icon, color: AppColors.primary),
-                title: AppText(
-                  question,
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w800,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: AppColors.line),
+              ),
+              child: Theme(
+                // No divider lines inside the open answer.
+                data: Theme.of(context)
+                    .copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  leading: Icon(icon, color: AppColors.primary),
+                  title: AppText(
+                    question,
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText(
+                      answer,
+                      style: TextStyle(color: AppColors.inkSoft, height: 1.45),
+                    ),
+                  ],
                 ),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppText(
-                    answer,
-                    style: TextStyle(color: AppColors.inkSoft, height: 1.45),
-                  ),
-                ],
               ),
             ),
           ),
