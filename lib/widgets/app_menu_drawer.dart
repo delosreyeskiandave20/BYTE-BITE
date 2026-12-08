@@ -20,8 +20,20 @@ class AppMenuDrawer extends StatelessWidget {
     required this.onAbout,
     this.onLogOut,
     this.sellerName,
+    this.onAccountActivity,
+    this.onPrivacy,
+    this.onAdmin,
     super.key,
   });
+
+  /// Opens Account activity; shown to a signed-in seller when set.
+  final VoidCallback? onAccountActivity;
+
+  /// Opens Privacy & security; shown when set.
+  final VoidCallback? onPrivacy;
+
+  /// Opens Admin review; set only for an admin.
+  final VoidCallback? onAdmin;
 
   /// Opens the shop owner's dashboard, or the sign-in page first.
   final VoidCallback onSellerDashboard;
@@ -113,6 +125,14 @@ class AppMenuDrawer extends StatelessWidget {
                     onSellerDashboard,
                     subtitle: 'Manage your shop and items',
                   ),
+                if (onAdmin case final openAdmin? when online)
+                  item(
+                    'menu-admin',
+                    Icons.admin_panel_settings_outlined,
+                    'Admin review',
+                    openAdmin,
+                    subtitle: 'Reports and sellers',
+                  ),
                 item(
                   'menu-scan-history',
                   Icons.center_focus_strong_outlined,
@@ -156,6 +176,14 @@ class AppMenuDrawer extends StatelessWidget {
                     onLoginHistory,
                     subtitle: 'Date, time, device and place',
                   ),
+                  if (onAccountActivity case final openActivity?)
+                    item(
+                      'menu-account-activity',
+                      Icons.fact_check_outlined,
+                      'Account activity',
+                      openActivity,
+                      subtitle: 'Changes to your account and shop',
+                    ),
                 ],
                 Divider(height: 1, color: AppColors.line),
 
@@ -168,6 +196,13 @@ class AppMenuDrawer extends StatelessWidget {
                   'Report a problem',
                   onReport,
                 ),
+                if (onPrivacy case final openPrivacy?)
+                  item(
+                    'menu-privacy',
+                    Icons.privacy_tip_outlined,
+                    'Privacy & security',
+                    openPrivacy,
+                  ),
                 item(
                   'menu-about',
                   Icons.info_outline_rounded,

@@ -12,6 +12,7 @@ import '../widgets/vehicle_lookup_card.dart';
 import '../l10n/app_text.dart';
 import 'menu_pages.dart';
 import 'saved_shop_page.dart';
+import 'security_pages.dart';
 
 class MotoScanHomePage extends StatefulWidget {
   const MotoScanHomePage({
@@ -65,7 +66,14 @@ class _MotoScanHomePageState extends State<MotoScanHomePage> {
 
   /// Tells the seller when another device logged this one out.
   void _onStoreChanged() {
-    if (!mounted || !widget.shopStore.takeLoggedOutRemotely()) return;
+    if (!mounted) return;
+    if (widget.shopStore.takeAccountDisabled()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText(ShopStore.accountDisabledMessage)),
+      );
+      return;
+    }
+    if (!widget.shopStore.takeLoggedOutRemotely()) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: AppText('You were logged out from another device.'),
@@ -106,6 +114,14 @@ class _MotoScanHomePageState extends State<MotoScanHomePage> {
           onReport: () => _open(const ReportPage()),
           onHelp: () => _open(const HelpPage()),
           onAbout: () => _open(const AboutPage()),
+          onAccountActivity: () =>
+              _open(AccountActivityPage(store: widget.shopStore)),
+          onPrivacy: () => _open(
+            PrivacySecurityPage(onReport: () => _open(const ReportPage())),
+          ),
+          onAdmin: widget.shopStore.isAdmin
+              ? () => _open(AdminPage(store: widget.shopStore))
+              : null,
           sellerName: _sellerNickname(),
           onLogOut: widget.shopStore.signedInEmail == null
               ? null

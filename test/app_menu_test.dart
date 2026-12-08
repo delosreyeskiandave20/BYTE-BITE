@@ -312,6 +312,7 @@ void main() {
   });
 
   testWidgets('a report needs a message, then is sent', (tester) async {
+    _tallScreen(tester);
     final sent = <ProblemReport>[];
     await tester.pumpWidget(
       MaterialApp(

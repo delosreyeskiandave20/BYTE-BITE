@@ -11,6 +11,7 @@ const reportCategories = {
   'bug': 'Something is not working',
   'wrong-info': 'Wrong part or size information',
   'shop': 'A problem with a shop',
+  'security': 'Security or account problem',
   'other': 'Something else',
 };
 

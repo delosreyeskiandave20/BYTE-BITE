@@ -38,3 +38,35 @@
 - After writing code, list any security risks or assumptions you made.
 - If a request would create a security hole, say so and suggest a safer way.
 - When unsure whether something is safe, ask instead of guessing.
+
+## Roles and access
+- **Buyer:** a guest (anonymous) account. Can read verified shops, chat and send reports.
+- **Seller:** an email account. Can change only its own shop, items, chats and account.
+- **Admin:** a seller-type account that also has a document at `admins/{uid}`.
+  Admins read reports, every seller's sign-ins and activity, and can switch a
+  seller account off (Menu > Admin review).
+- To make someone an admin: Firebase console > Firestore > create collection
+  `admins`, add a document whose ID is that account's UID (Authentication tab),
+  with any field, e.g. `name`. Delete the document to remove the role. This
+  cannot be done from the app.
+- When a seller leaves or misuses the app: Admin review > Sellers > the seller
+  > "Switch off this seller". They are signed out and the rules refuse their
+  changes until switched back on.
+- All of the above is enforced in `firestore.rules`, not only in the UI.
+
+## Monitoring
+- Sellers see their own Login history and Account activity in the menu.
+- Admins review reports (security ones are marked red) and any seller's
+  sign-ins and activity in Admin review, at least once a week.
+
+## Keeping the app updated
+- First week of every month: run `flutter pub outdated` and `flutter pub upgrade`,
+  run `flutter test`, and release if anything changed.
+- Upgrade the Firebase packages together, and read their changelogs for
+  security fixes.
+- After every rules change: `firebase deploy --only firestore:rules`.
+- Web builds must pass the App Check key so only the real app can reach the
+  database: `flutter build web --dart-define=APPCHECK_WEB_SITE_KEY=<site-key>`.
+
+## Backups and restore
+See [BACKUP.md](BACKUP.md).

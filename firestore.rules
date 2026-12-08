@@ -16,7 +16,62 @@ service cloud.firestore {
     // (anonymous) account used for buyer chat.
     function isRealOwner(ownerId) {
       return isShopOwner(ownerId)
-        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && !isSwitchedOff(ownerId);
+    }
+
+    // ---- Roles ----
+    // Buyer: a guest (anonymous) account. Seller: an email account, which
+    // owns the shop with its own UID. Admin: an email account that also has
+    // a document at admins/{uid}; those are created only in the Firebase
+    // console, never from the app.
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // A seller account an admin switched off: it can change nothing until
+    // it is switched back on.
+    function isSwitchedOff(ownerId) {
+      return exists(/databases/$(database)/documents/disabledSellers/$(ownerId));
+    }
+
+    match /admins/{uid} {
+      // An account may check whether it is an admin itself.
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /disabledSellers/{uid} {
+      // The seller learns they are switched off; admins see everyone.
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['at', 'by'])
+        && request.resource.data.keys().hasAll(['at', 'by'])
+        && request.resource.data.at == request.time
+        && request.resource.data.by == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    // ---- Seller activity log ----
+    // owners/{uid}/activity: important changes to the account and shop.
+    // The seller adds their own and reads them, an admin reads them, the
+    // time is the server's, and entries can never be changed or removed.
+    match /owners/{uid}/activity/{entryId} {
+      allow read: if isRealOwner(uid) || isAdmin();
+      allow create: if isRealOwner(uid)
+        && request.resource.data.keys().hasOnly(['at', 'kind', 'detail'])
+        && request.resource.data.keys().hasAll(['at', 'kind', 'detail'])
+        && request.resource.data.at == request.time
+        && request.resource.data.kind is string
+        && request.resource.data.kind.size() >= 1
+        && request.resource.data.kind.size() <= 40
+        && request.resource.data.detail is string
+        && request.resource.data.detail.size() <= 200;
+      allow update, delete: if false;
     }
 
     function isVerifiedShop() {
@@ -203,7 +258,7 @@ service cloud.firestore {
     match /shops/{ownerId} {
       // Public marketplace reads only verified shops. Owners can read their own
       // shop before verification to complete setup.
-      allow read: if isVerifiedShop() || isShopOwner(ownerId);
+      allow read: if isVerifiedShop() || isShopOwner(ownerId) || isAdmin();
       allow create, update: if isRealOwner(ownerId)
         && validShop()
         && validVerificationState()
@@ -261,7 +316,7 @@ service cloud.firestore {
     // the time is the server's. The one change allowed is the seller marking
     // a sign-in logged out (endedAt), once; entries can never be removed.
     match /owners/{uid}/logins/{loginId} {
-      allow read: if isRealOwner(uid);
+      allow read: if isRealOwner(uid) || isAdmin();
       allow create: if isRealOwner(uid)
         && request.resource.data.keys().hasOnly(['at', 'place', 'device'])
         && request.resource.data.keys().hasAll(['at', 'place', 'device'])
@@ -280,8 +335,8 @@ service cloud.firestore {
 
     // ---- Problem reports ----
     // Anyone signed in (buyers use a guest account) may send a report; only
-    // the team reads them, in the Firebase console. Reports cannot be read,
-    // changed or removed from the app.
+    // admins read them (Admin review in the app, or the Firebase console).
+    // Reports cannot be changed or removed from the app.
     match /reports/{reportId} {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
@@ -290,7 +345,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['category', 'message', 'at', 'uid'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.at == request.time
-        && request.resource.data.category in ['bug', 'wrong-info', 'shop', 'other']
+        && request.resource.data.category
+          in ['bug', 'wrong-info', 'shop', 'security', 'other']
         && request.resource.data.message is string
         && request.resource.data.message.size() >= 5
         && request.resource.data.message.size() <= 1000
@@ -300,7 +356,8 @@ service cloud.firestore {
         && (!('appVersion' in request.resource.data)
           || (request.resource.data.appVersion is string
             && request.resource.data.appVersion.size() <= 40));
-      allow read, update, delete: if false;
+      allow read: if isAdmin();
+      allow update, delete: if false;
     }
 
     // ---- Buyer <-> seller chat ----

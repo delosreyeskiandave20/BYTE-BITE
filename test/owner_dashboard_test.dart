@@ -132,6 +132,16 @@ void main() {
       ElevatedButton,
       'Create owner account',
     );
+    // Not created until Privacy & security is accepted.
+    await tester.ensureVisible(createButton);
+    await tester.tap(createButton);
+    await tester.pumpAndSettle();
+    expect(name, isNull);
+
+    final accept = find.byKey(const ValueKey('accept-privacy'));
+    await tester.ensureVisible(accept);
+    await tester.tap(accept);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(createButton);
     await tester.tap(createButton);
     await tester.pumpAndSettle();

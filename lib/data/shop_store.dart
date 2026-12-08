@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/shop.dart';
 import 'cloudinary_photo_storage.dart';
+import 'account_safety.dart';
 import 'item_specs.dart';
 import 'login_history.dart';
 import 'owner_auth.dart';
@@ -34,7 +35,19 @@ class ShopStore extends ChangeNotifier {
     ProductPhotoStorage? photoStorage,
     LoginHistory? loginHistory,
     Future<String?> Function()? findLoginPlace,
+    ActivityLog? activityLog,
+    AdminAccess? adminAccess,
   }) {
+    this.activityLog =
+        activityLog ??
+        (Firebase.apps.isNotEmpty
+            ? FirestoreActivityLog(FirebaseFirestore.instance)
+            : InMemoryActivityLog());
+    this.adminAccess =
+        adminAccess ??
+        (Firebase.apps.isNotEmpty
+            ? FirestoreAdminAccess(FirebaseFirestore.instance)
+            : InMemoryAdminAccess());
     _ownerAuth = ownerAuth ?? createOwnerAuth();
     _photoStorage = photoStorage;
     _findLoginPlace = findLoginPlace;
@@ -64,6 +77,12 @@ class ShopStore extends ChangeNotifier {
 
   /// The seller's sign-ins: when, the town, and the device.
   late final LoginHistory loginHistory;
+
+  /// Important changes to the seller's account and shop.
+  late final ActivityLog activityLog;
+
+  /// Who is an admin, and which seller accounts are switched off.
+  late final AdminAccess adminAccess;
 
   /// Finds the town for a sign-in; swappable for tests. The app asks the
   /// phone's location (with permission) and keeps only the town's name.
@@ -276,11 +295,97 @@ class ShopStore extends ChangeNotifier {
     _authStateSubscription = _ownerAuth?.authStateChanges().listen((account) {
       // Firebase also emits when ownership changes outside this device, so the
       // dashboard reacts instead of keeping a stale session.
+      _watchAccountSafety();
       notifyListeners();
     });
     // A seller still signed in from last time: keep watching for a log-out
     // sent from another device.
     unawaited(_resumeLoginSession());
+    _watchAccountSafety();
+  }
+
+  // ---- Admin role, switched-off accounts and the activity log ----
+
+  /// Shown when a switched-off seller tries to sign in.
+  static const accountDisabledMessage =
+      'This seller account has been switched off. Contact the MotoScan team.';
+
+  String? _safetyUid;
+  StreamSubscription<bool>? _adminSubscription;
+  StreamSubscription<bool>? _disabledSubscription;
+  bool _isAdmin = false;
+  bool _wasDisabled = false;
+
+  /// Whether the signed-in account is an admin (see [AdminAccess]).
+  bool get isAdmin => _isAdmin;
+
+  /// True once after an admin switched this account off while it was
+  /// signed in, so the screen can say so. Reading it clears it.
+  bool takeAccountDisabled() {
+    final value = _wasDisabled;
+    _wasDisabled = false;
+    return value;
+  }
+
+  /// Follows the signed-in account: is it an admin, and is it switched off.
+  void _watchAccountSafety() {
+    final uid = signedInAccount?.uid;
+    if (uid == _safetyUid) return;
+    _safetyUid = uid;
+    unawaited(_adminSubscription?.cancel());
+    unawaited(_disabledSubscription?.cancel());
+    _adminSubscription = null;
+    _disabledSubscription = null;
+    _isAdmin = false;
+    if (uid == null) return;
+    _adminSubscription = adminAccess.watchAdmin(uid).listen((isAdmin) {
+      if (_isAdmin == isAdmin || _safetyUid != uid) return;
+      _isAdmin = isAdmin;
+      notifyListeners();
+    }, onError: (_) {});
+    _disabledSubscription = adminAccess.watchDisabled(uid).listen((disabled) {
+      if (!disabled || signedInAccount?.uid != uid) return;
+      // An admin switched this account off.
+      _wasDisabled = true;
+      unawaited(signOut(markEnded: false));
+    }, onError: (_) {});
+  }
+
+  Future<bool> _isSwitchedOff(String uid) async {
+    try {
+      return await adminAccess
+          .isDisabled(uid)
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Unknown (no internet): the security rules still refuse a
+      // switched-off account's changes.
+      return false;
+    }
+  }
+
+  /// Admin only: switches the seller [uid] off (signed out everywhere and
+  /// unable to change anything) or back on.
+  Future<void> setSellerDisabled(String uid, {required bool disabled}) async {
+    final admin = signedInAccount;
+    if (admin == null || !_isAdmin) {
+      throw StateError('Only an admin can do this.');
+    }
+    if (uid == admin.uid) {
+      throw StateError('You cannot switch off your own account.');
+    }
+    await adminAccess.setDisabled(uid, disabled: disabled, adminUid: admin.uid);
+  }
+
+  /// Adds an entry to the signed-in seller's activity log. Never blocks or
+  /// fails what the seller was doing.
+  void _logActivity(String kind, [String detail = '']) {
+    final uid = signedInAccount?.uid;
+    if (uid == null) return;
+    unawaited(
+      activityLog.record(uid, kind, detail: detail).catchError((Object error) {
+        debugPrint('Activity not recorded: $error');
+      }),
+    );
   }
 
   // ---- This device's sign-in, and logging out other devices ----
@@ -312,6 +417,7 @@ class ShopStore extends ChangeNotifier {
       return;
     }
     await loginHistory.end(uid, id);
+    _logActivity('device-logged-out');
   }
 
   /// Logs out every sign-in in [records] except this device's own. Returns
@@ -327,6 +433,9 @@ class ShopStore extends ChangeNotifier {
           record.id,
     ];
     await Future.wait([for (final id in others) loginHistory.end(uid, id)]);
+    if (others.isNotEmpty) {
+      _logActivity('device-logged-out', '${others.length}');
+    }
     return others.length;
   }
 
@@ -500,8 +609,10 @@ class ShopStore extends ChangeNotifier {
       email: normalizedEmail,
       password: password,
     );
+    _watchAccountSafety();
     notifyListeners();
     unawaited(_recordLogin());
+    _logActivity('account-created');
   }
 
   Future<void> signIn({required String email, required String password}) async {
@@ -512,6 +623,13 @@ class ShopStore extends ChangeNotifier {
       throw StateError('Password is required.');
     }
     await ownerAuth.signIn(email: normalizedEmail, password: password);
+    final uid = signedInAccount?.uid;
+    if (uid != null && await _isSwitchedOff(uid)) {
+      await ownerAuth.signOut();
+      notifyListeners();
+      throw StateError(accountDisabledMessage);
+    }
+    _watchAccountSafety();
     notifyListeners();
     unawaited(_recordLogin());
   }
@@ -525,6 +643,7 @@ class ShopStore extends ChangeNotifier {
     );
     await _requireOwnerAuth().updateDisplayName(displayName);
     notifyListeners();
+    _logActivity('name-changed', displayName);
   }
 
   Future<void> changePassword({
@@ -540,6 +659,7 @@ class ShopStore extends ChangeNotifier {
       currentPassword: currentPassword,
       newPassword: newPassword,
     );
+    _logActivity('password-changed');
   }
 
   /// Deletes the seller's shop and items, and their account. The
@@ -599,7 +719,15 @@ class ShopStore extends ChangeNotifier {
             .timeout(const Duration(seconds: 3));
       } catch (_) {}
     }
+    if (markEnded && uid != null) {
+      try {
+        await activityLog
+            .record(uid, 'signed-out')
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
+    }
     await _ownerAuth?.signOut();
+    _watchAccountSafety();
     notifyListeners();
   }
 
@@ -777,6 +905,7 @@ class ShopStore extends ChangeNotifier {
       hasMechanic: hasMechanic ?? existing?.hasMechanic ?? false,
     );
 
+    _logActivity('shop-saved', shop.name);
     if (firestore == null) {
       _replaceShop(shop);
       return;
@@ -955,6 +1084,7 @@ class ShopStore extends ChangeNotifier {
       specs: _validateSpecs(specs),
     );
 
+    _logActivity('item-added', product.name);
     if (firestore == null) {
       _replaceShop(
         shop.copyWith(
@@ -1022,6 +1152,7 @@ class ShopStore extends ChangeNotifier {
       specs: specs == null ? null : _validateSpecs(specs),
     );
     products[productIndex] = updated;
+    _logActivity('item-edited', updated.name);
 
     final firestore = _firestore;
     if (firestore == null) {
@@ -1053,6 +1184,10 @@ class ShopStore extends ChangeNotifier {
     if (products.length == shop.products.length) {
       throw StateError('This product no longer exists.');
     }
+    _logActivity(
+      'item-deleted',
+      shop.products.firstWhere((product) => product.id == productId).name,
+    );
 
     final firestore = _firestore;
     if (firestore == null) {
@@ -1281,6 +1416,8 @@ class ShopStore extends ChangeNotifier {
     _shopsSubscription?.cancel();
     _authStateSubscription?.cancel();
     _loginSessionSubscription?.cancel();
+    _adminSubscription?.cancel();
+    _disabledSubscription?.cancel();
     for (final subscription in _productSubscriptions.values) {
       subscription.cancel();
     }

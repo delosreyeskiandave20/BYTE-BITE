@@ -5,6 +5,7 @@ import '../data/owner_auth.dart';
 import '../theme/app_theme.dart';
 import '../widgets/motoscan_wordmark.dart';
 import '../l10n/app_text.dart';
+import 'security_pages.dart';
 
 const _authErrorMessages = <String, String>{
   'invalid-email': 'Enter a valid email address.',
@@ -49,6 +50,9 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
   bool _loading = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+
+  /// New sellers confirm they read Privacy & security.
+  bool _acceptedPrivacy = false;
   final _confirmPasswordController = TextEditingController();
   String? _error;
 
@@ -72,6 +76,12 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!_isLogin && !_acceptedPrivacy) {
+      setState(
+        () => _error = tr('Please read and accept Privacy & security first.'),
+      );
+      return;
+    }
     FocusScope.of(context).unfocus();
     final loginHandler = _isLogin ? widget.onLogin : null;
     final accountHandler = _isLogin ? null : widget.onCreateAccount;
@@ -455,6 +465,51 @@ class _MotoScanAuthPageState extends State<MotoScanAuthPage> {
                               ),
                             ),
                           ),
+                          if (!_isLogin) ...[
+                            const SizedBox(height: 4),
+                            Material(
+                              type: MaterialType.transparency,
+                              child: CheckboxListTile(
+                                key: const ValueKey('accept-privacy'),
+                                value: _acceptedPrivacy,
+                                onChanged: _loading
+                                    ? null
+                                    : (value) => setState(() {
+                                        _acceptedPrivacy = value ?? false;
+                                        _error = null;
+                                      }),
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                contentPadding: EdgeInsets.zero,
+                                dense: true,
+                                title: const AppText(
+                                  'I have read Privacy & security and will '
+                                  'keep my account safe.',
+                                  style: TextStyle(
+                                    color: AppColors.inkSoft,
+                                    fontSize: 13,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton.icon(
+                                key: const ValueKey('read-privacy'),
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const PrivacySecurityPage(),
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.privacy_tip_outlined,
+                                  size: 18,
+                                ),
+                                label: const AppText('Read Privacy & security'),
+                              ),
+                            ),
+                          ],
                           if (_isLogin)
                             Align(
                               alignment: Alignment.centerRight,

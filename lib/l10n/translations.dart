@@ -1329,6 +1329,166 @@ const translations = <String, Map<String, String>>{
     'fil': 'Makikita ng mga mamimili na nag-aayos din ng motor at nagkakabit ng piyesa ang shop mo.',
     'ceb': 'Makita sa mga pumapalit nga nag-ayo pud og motor ug nagtaod og piyesa ang imong shop.',
   },
+  'Security or account problem': {
+    'fil': 'Problema sa seguridad o account',
+    'ceb': 'Problema sa seguridad o account',
+  },
+  'Privacy & security': {
+    'fil': 'Privacy at seguridad',
+    'ceb': 'Privacy ug seguridad',
+  },
+  'Account activity': {
+    'fil': 'Aktibidad ng account',
+    'ceb': 'Kalihokan sa account',
+  },
+  'Changes to your account and shop': {
+    'fil': 'Mga pagbabago sa account at shop mo',
+    'ceb': 'Mga kausaban sa imong account ug shop',
+  },
+  'Admin review': {'fil': 'Admin review', 'ceb': 'Admin review'},
+  'Reports and sellers': {
+    'fil': 'Mga ulat at nagbebenta',
+    'ceb': 'Mga report ug tigbaligya',
+  },
+  'Please read this before you use a seller account.': {
+    'fil': 'Pakibasa ito bago gumamit ng seller account.',
+    'ceb': 'Palihog basaha kini sa dili pa mogamit og seller account.',
+  },
+  'What MotoScan keeps': {
+    'fil': 'Ano ang iniingatan ng MotoScan',
+    'ceb': 'Unsay gitipigan sa MotoScan',
+  },
+  'Sellers: your name, email, shop details and items. Your email is never shown to buyers.':
+      {
+        'fil': 'Mga nagbebenta: pangalan, email, detalye ng shop at mga item mo. Hindi kailanman ipinapakita ang email mo sa mga mamimili.',
+        'ceb': 'Mga tigbaligya: imong ngalan, email, detalye sa shop ug mga item. Dili gyud ipakita ang imong email sa mga pumapalit.',
+      },
+  'Each seller sign-in: the time, the device and the town only, never your exact location.':
+      {
+        'fil': 'Bawat sign-in ng nagbebenta: oras, device at bayan lang, hindi ang eksaktong lokasyon mo.',
+        'ceb': 'Matag sign-in sa tigbaligya: oras, device ug lungsod lang, dili ang eksaktong lokasyon nimo.',
+      },
+  'Buyers: the name you type for chat and your messages with shops. Buyers need no account.':
+      {
+        'fil': 'Mga mamimili: ang pangalang tina-type mo sa chat at ang mga mensahe mo sa mga shop. Hindi kailangan ng account ng mamimili.',
+        'ceb': 'Mga pumapalit: ang ngalan nga imong i-type sa chat ug imong mga mensahe sa mga shop. Dili kinahanglan og account ang pumapalit.',
+      },
+  'Scan history and pinned or deleted chats stay on your phone.': {
+    'fil': 'Nananatili sa phone mo ang kasaysayan ng pag-scan at mga naka-pin o binurang chat.',
+    'ceb': 'Magpabilin sa imong phone ang kasaysayan sa pag-scan ug mga na-pin o napapas nga chat.',
+  },
+  'Your part in keeping your account safe': {
+    'fil': 'Ang bahagi mo sa pag-iingat ng account mo',
+    'ceb': 'Imong bahin sa pag-amping sa imong account',
+  },
+  'Use a password that only you know, and do not share it with anyone, even someone who says they are from MotoScan.':
+      {
+        'fil': 'Gumamit ng password na ikaw lang ang nakakaalam, at huwag itong ibigay kahit kanino, kahit sa nagsasabing taga-MotoScan sila.',
+        'ceb': 'Gamita ang password nga ikaw ra ang nasayod, ug ayaw kini ihatag bisan kinsa, bisan sa moingon nga taga-MotoScan sila.',
+      },
+  'Log out after using a shared or borrowed phone.': {
+    'fil': 'Mag-log out pagkatapos gumamit ng phone na hiram o pinaghahatian.',
+    'ceb': 'Pag-log out human mogamit og hinulaman o gipaambit nga phone.',
+  },
+  'Check Login history now and then. Log out any device you do not know, then change your password.':
+      {
+        'fil': 'Tingnan paminsan-minsan ang Kasaysayan ng pag-login. I-log out ang device na hindi mo kilala, saka palitan ang password mo.',
+        'ceb': 'Susiha usahay ang Kasaysayan sa pag-login. I-log out ang device nga wala nimo mailhi, dayon usba ang imong password.',
+      },
+  'Do not send passwords, PINs or payment codes in chat.': {
+    'fil': 'Huwag magpadala ng password, PIN o payment code sa chat.',
+    'ceb': 'Ayaw pagpadala og password, PIN o payment code sa chat.',
+  },
+  'Only list items you really sell, with true prices and photos.': {
+    'fil': 'Ilista lang ang mga item na talagang ibinebenta mo, na may totoong presyo at litrato.',
+    'ceb': 'Ilista lang ang mga item nga tinuod nimong gibaligya, nga adunay tinuod nga presyo ug litrato.',
+  },
+  'How MotoScan protects you': {
+    'fil': 'Paano ka pinoprotektahan ng MotoScan',
+    'ceb': 'Giunsa ka pagpanalipod sa MotoScan',
+  },
+  'Passwords are kept by Firebase Authentication. The team cannot see them.': {
+    'fil': 'Ang mga password ay iniingatan ng Firebase Authentication. Hindi ito nakikita ng team.',
+    'ceb': 'Ang mga password gitipigan sa Firebase Authentication. Dili kini makita sa team.',
+  },
+  'Everything is sent over a secure (HTTPS) connection.': {
+    'fil': 'Lahat ay ipinapadala sa ligtas na (HTTPS) koneksyon.',
+    'ceb': 'Tanan gipadala sa luwas nga (HTTPS) koneksyon.',
+  },
+  'Only you can change your shop, items and account.': {
+    'fil': 'Ikaw lang ang makakapagbago ng shop, mga item at account mo.',
+    'ceb': 'Ikaw ra ang makausab sa imong shop, mga item ug account.',
+  },
+  'You can block an account in chat, and delete your account any time in Account & security.':
+      {
+        'fil': 'Puwede kang mag-block ng account sa chat, at burahin ang account mo kahit kailan sa Account at seguridad.',
+        'ceb': 'Mahimo kang mo-block og account sa chat, ug papason ang imong account bisan kanus-a sa Account ug seguridad.',
+      },
+  'See something wrong?': {
+    'fil': 'May napansin kang mali?',
+    'ceb': 'Naa kay nakitang sayop?',
+  },
+  'If you think someone else used your account, or you see a scam or a fake shop, tell the team right away. Choose "Security or account problem".':
+      {
+        'fil': 'Kung sa tingin mo ay may ibang gumamit ng account mo, o may nakita kang scam o pekeng shop, sabihin agad sa team. Piliin ang "Problema sa seguridad o account".',
+        'ceb': 'Kung sa imong hunahuna naay laing migamit sa imong account, o nakakita ka og scam o peke nga shop, sultihi dayon ang team. Pilia ang "Problema sa seguridad o account".',
+      },
+  'Important changes to your account and shop. See something you did not do? Change your password and report it.':
+      {
+        'fil': 'Mahahalagang pagbabago sa account at shop mo. May nakita kang hindi mo ginawa? Palitan ang password mo at i-report ito.',
+        'ceb': 'Importanteng mga kausaban sa imong account ug shop. Naay nakita nga dili ikaw ang nagbuhat? Usba ang imong password ug i-report kini.',
+      },
+  'Sign in as a seller to see your account activity.': {
+    'fil': 'Mag-sign in bilang nagbebenta para makita ang aktibidad ng account mo.',
+    'ceb': 'Pag-sign in isip tigbaligya aron makita ang kalihokan sa imong account.',
+  },
+  'Could not load the activity. Check your internet and try again.': {
+    'fil':
+        'Hindi ma-load ang aktibidad. Tingnan ang internet at subukang muli.',
+    'ceb':
+        'Dili ma-load ang kalihokan. Susiha ang internet ug sulayi pag-usab.',
+  },
+  'Nothing recorded yet. Changes you make will show here.': {
+    'fil': 'Wala pang naitala. Makikita rito ang mga pagbabagong gagawin mo.',
+    'ceb': 'Wala pay natala. Makita dinhi ang mga kausaban nga imong buhaton.',
+  },
+  'Account created': {'fil': 'Nagawa ang account', 'ceb': 'Nahimo ang account'},
+  'Name changed': {'fil': 'Napalitan ang pangalan', 'ceb': 'Nausab ang ngalan'},
+  'Password changed': {
+    'fil': 'Napalitan ang password',
+    'ceb': 'Nausab ang password',
+  },
+  'Another device logged out': {
+    'fil': 'Na-log out ang ibang device',
+    'ceb': 'Na-log out ang laing device',
+  },
+  'Shop details saved': {
+    'fil': 'Na-save ang detalye ng shop',
+    'ceb': 'Na-save ang detalye sa shop',
+  },
+  'Item added': {'fil': 'Nadagdag ang item', 'ceb': 'Nadugang ang item'},
+  'Item edited': {'fil': 'Na-edit ang item', 'ceb': 'Na-edit ang item'},
+  'Item deleted': {'fil': 'Nabura ang item', 'ceb': 'Napapas ang item'},
+  'I have read Privacy & security and will keep my account safe.': {
+    'fil': 'Nabasa ko ang Privacy at seguridad at iingatan ko ang account ko.',
+    'ceb': 'Nabasa nako ang Privacy ug seguridad ug ampingan nako ang akong account.',
+  },
+  'Read Privacy & security': {
+    'fil': 'Basahin ang Privacy at seguridad',
+    'ceb': 'Basaha ang Privacy ug seguridad',
+  },
+  'Please read and accept Privacy & security first.': {
+    'fil': 'Pakibasa at tanggapin muna ang Privacy at seguridad.',
+    'ceb': 'Palihog basaha ug dawata una ang Privacy ug seguridad.',
+  },
+  'This seller account has been switched off. Contact the MotoScan team.': {
+    'fil': 'Na-switch off ang seller account na ito. Makipag-ugnayan sa MotoScan team.',
+    'ceb': 'Gi-switch off kining seller account. Kontaka ang MotoScan team.',
+  },
+  'Only an admin can open this page.': {
+    'fil': 'Admin lang ang makakapagbukas ng page na ito.',
+    'ceb': 'Admin ra ang makaabli niining page.',
+  },
   'Find motorcycle parts that fit, check sizes, and buy from local shops.': {
     'fil': 'Maghanap ng piyesang sakto sa motor mo, tingnan ang mga sukat, at bumili sa mga lokal na shop.',
     'ceb': 'Pangitag piyesa nga haom sa imong motor, susiha ang mga sukod, ug palit sa mga lokal nga shop.',
