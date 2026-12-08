@@ -560,6 +560,109 @@ void main() {
     expect(find.text('Do you have tires?'), findsOneWidget);
   });
 
+  testWidgets('the three-dot menu pins, blocks and deletes a chat', (
+    tester,
+  ) async {
+    _tallScreen(tester);
+    final backend = InMemoryChatBackend();
+    final chat = ChatService(backend);
+    final prefs = ChatPrefs();
+
+    // Two customers message the shop; Ben is the newest.
+    final threads = <String, ChatThread>{};
+    for (final name in ['Ana', 'Ben']) {
+      backend.currentUid = 'buyer-$name';
+      final thread = await chat.startChat(
+        shopId: 'seller-uid',
+        shopName: 'TEST_SHOP',
+        buyerName: name,
+      );
+      await chat.send(thread, 'Hello from $name', asSeller: false, isNew: true);
+      threads[name] = thread;
+    }
+    final ana = threads['Ana']!;
+
+    backend.currentUid = 'seller-uid';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatInboxPage(shopId: 'seller-uid', service: chat, prefs: prefs),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(top('Ben'), lessThan(top('Ana')));
+
+    // Pin Ana: she moves above the newer chat.
+    await tester.tap(find.byKey(ValueKey('inbox-menu-${ana.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('inbox-menu-pin')));
+    await tester.pumpAndSettle();
+    expect(top('Ana'), lessThan(top('Ben')));
+    expect(find.byKey(ValueKey('inbox-pinned-${ana.id}')), findsOneWidget);
+
+    // Block Ana: she can no longer send.
+    await tester.tap(find.byKey(ValueKey('inbox-menu-${ana.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('inbox-menu-block')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('inbox-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('inbox-blocked-${ana.id}')), findsOneWidget);
+    final blocked = (await backend.thread(ana.id).first)!;
+    expect(blocked.blockedBySeller, isTrue);
+    backend.currentUid = 'buyer-Ana';
+    await expectLater(
+      chat.send(blocked, 'Hello again', asSeller: false, isNew: false),
+      throwsA(isA<ChatException>()),
+    );
+    backend.currentUid = 'seller-uid';
+    await tester.pumpAndSettle();
+
+    // Let the "Account blocked." message go away first.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // The open chat shows the block instead of the message box.
+    await tester.tap(find.byKey(ValueKey('inbox-${ana.id}')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-blocked')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-input')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('chat-unblock')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-input')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Delete Ana's chat: gone here, until she writes again.
+    await tester.tap(find.byKey(ValueKey('inbox-menu-${ana.id}')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('inbox-menu-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('inbox-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ana'), findsNothing);
+    expect(find.text('Ben'), findsOneWidget);
+
+    backend.currentUid = 'buyer-Ana';
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await chat.send(
+      (await backend.thread(ana.id).first)!,
+      'Still there?',
+      asSeller: false,
+      isNew: false,
+    );
+    backend.currentUid = 'seller-uid';
+    await tester.pumpAndSettle();
+    expect(find.text('Ana'), findsOneWidget);
+    // Only the new message is shown in the chat.
+    await tester.tap(find.byKey(ValueKey('inbox-${ana.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Still there?'), findsOneWidget);
+    expect(find.text('Hello from Ana'), findsNothing);
+  });
+
   test('sellers cannot start a chat with their own shop', () async {
     final chat = ChatService(InMemoryChatBackend('seller-uid'));
     expect(

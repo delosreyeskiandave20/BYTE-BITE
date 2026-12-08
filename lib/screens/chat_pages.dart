@@ -176,10 +176,14 @@ class ChatPage extends StatefulWidget {
     this.attachedItem,
     this.openItem,
     this.earlierThreads = const [],
+    this.prefs,
     super.key,
   });
 
   final ChatService service;
+
+  /// Which messages were deleted on this device. Defaults to [chatPrefs].
+  final ChatPrefs? prefs;
 
   /// Older chats of the same buyer with this shop (for example from another
   /// guest account). Their messages are shown in the same conversation;
@@ -220,11 +224,29 @@ class _ChatPageState extends State<ChatPage> {
   bool _sending = false;
   late ChatItem? _pendingItem = widget.attachedItem;
 
+  late final ChatPrefs _prefs = widget.prefs ?? chatPrefs;
+
   @override
   void initState() {
     super.initState();
+    _prefs.addListener(_onPrefsChanged);
+    _prefs.load();
     _listen();
     _listenToEarlierChats();
+  }
+
+  void _onPrefsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// [messages] of [chatId] without those deleted on this device.
+  List<ChatMessage> _visible(String chatId, List<ChatMessage> messages) {
+    final clearedAt = _prefs.clearedAt(chatId);
+    if (clearedAt <= 0) return messages;
+    return [
+      for (final message in messages)
+        if (message.sentAt > clearedAt) message,
+    ];
   }
 
   /// Messages of the buyer's older chats, merged into this conversation.
@@ -329,6 +351,7 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
+    _prefs.removeListener(_onPrefsChanged);
     for (final subscription in _earlierSubscriptions) {
       subscription.cancel();
     }
@@ -375,13 +398,17 @@ class _ChatPageState extends State<ChatPage> {
         ),
       );
     }
-    final current = _messages;
-    final stillLoading = !_threadLoaded || (_stored != null && current == null);
+    final loaded = _messages;
+    final stillLoading = !_threadLoaded || (_stored != null && loaded == null);
+    final current = loaded == null ? null : _visible(widget.thread.id, loaded);
     // The buyer's older chats come first, then this one, all by time.
     final List<ChatMessage>? messages = _earlierMessages.isEmpty
         ? current
-        : ([for (final list in _earlierMessages.values) ...list, ...?current]
-            ..sort((a, b) => a.sentAt.compareTo(b.sentAt)));
+        : ([
+            for (final entry in _earlierMessages.entries)
+              ..._visible(entry.key, entry.value),
+            ...?current,
+          ]..sort((a, b) => a.sentAt.compareTo(b.sentAt)));
     if (stillLoading) {
       return const SkeletonChat(key: ValueKey('chat-loading'));
     }
@@ -567,6 +594,18 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
+  Future<void> _unblock() async {
+    try {
+      await widget.service.setBlocked(
+        _stored ?? widget.thread,
+        asSeller: widget.asSeller,
+        blocked: false,
+      );
+    } catch (_) {
+      _showError(tr('Could not unblock. Check your connection and try again.'));
+    }
+  }
+
   void _showError(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -598,80 +637,133 @@ class _ChatPageState extends State<ChatPage> {
         child: Column(
           children: [
             Expanded(child: _buildConversation(thread, me)),
-            SafeArea(
-              top: false,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border(top: BorderSide(color: AppColors.line)),
+            if ((_stored ?? thread).isBlocked)
+              _BlockedBar(
+                blockedByMe: (_stored ?? thread).blockedBy(
+                  asSeller: widget.asSeller,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_pendingItem case final pending?) ...[
-                      _PendingItem(
-                        item: pending,
-                        onRemove: () => setState(() => _pendingItem = null),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            key: const ValueKey('chat-input'),
-                            controller: _controller,
-                            minLines: 1,
-                            maxLines: 4,
-                            maxLength: maxChatMessageLength,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(
-                              hintText: tr('Write a message…'),
-                              counterText: '',
-                              filled: true,
-                              fillColor: Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(22),
-                                borderSide: const BorderSide(
-                                  color: AppColors.line,
+                onUnblock: _unblock,
+              )
+            else
+              SafeArea(
+                top: false,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border(top: BorderSide(color: AppColors.line)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_pendingItem case final pending?) ...[
+                        _PendingItem(
+                          item: pending,
+                          onRemove: () => setState(() => _pendingItem = null),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              key: const ValueKey('chat-input'),
+                              controller: _controller,
+                              minLines: 1,
+                              maxLines: 4,
+                              maxLength: maxChatMessageLength,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: InputDecoration(
+                                hintText: tr('Write a message…'),
+                                counterText: '',
+                                filled: true,
+                                fillColor: Colors.white,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 10,
                                 ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(22),
-                                borderSide: const BorderSide(
-                                  color: AppColors.line,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.line,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.line,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        IconButton.filled(
-                          key: const ValueKey('chat-send'),
-                          tooltip: tr('Send'),
-                          onPressed: _sending ? null : _send,
-                          icon: _sending
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.send_rounded),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(width: 6),
+                          IconButton.filled(
+                            key: const ValueKey('chat-send'),
+                            tooltip: tr('Send'),
+                            onPressed: _sending ? null : _send,
+                            icon: _sending
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.send_rounded),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown instead of the message box while a chat is blocked.
+class _BlockedBar extends StatelessWidget {
+  const _BlockedBar({required this.blockedByMe, required this.onUnblock});
+
+  /// False when the other person blocked this one.
+  final bool blockedByMe;
+  final VoidCallback onUnblock;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        key: const ValueKey('chat-blocked'),
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        decoration: const BoxDecoration(
+          color: AppColors.noticeSoft,
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.block_rounded, color: AppColors.muted, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: AppText(
+                blockedByMe
+                    ? 'You blocked this account. Unblock to send messages.'
+                    : 'You cannot send messages in this chat.',
+                style: const TextStyle(color: AppColors.inkSoft, height: 1.35),
+              ),
             ),
+            if (blockedByMe)
+              TextButton(
+                key: const ValueKey('chat-unblock'),
+                onPressed: onUnblock,
+                child: const AppText('Unblock'),
+              ),
           ],
         ),
       ),
@@ -977,10 +1069,19 @@ class _PendingItem extends StatelessWidget {
 /// dashboard). Without: every conversation of the signed-in user, both the
 /// shops they asked as a buyer and, if they own a shop, their customers.
 class ChatInboxPage extends StatefulWidget {
-  const ChatInboxPage({this.shopId, this.service, this.openItem, super.key});
+  const ChatInboxPage({
+    this.shopId,
+    this.service,
+    this.openItem,
+    this.prefs,
+    super.key,
+  });
 
   final String? shopId;
   final ChatService? service;
+
+  /// Pinned and deleted chats on this device. Defaults to [chatPrefs].
+  final ChatPrefs? prefs;
 
   /// Opens an item when its card in a chat is tapped.
   final ChatItemOpener? openItem;
@@ -991,9 +1092,119 @@ class ChatInboxPage extends StatefulWidget {
 
 class _ChatInboxPageState extends State<ChatInboxPage> {
   late final ChatService _chat = widget.service ?? ChatService.shared;
+  late final ChatPrefs _prefs = widget.prefs ?? chatPrefs;
 
   // Created once so rebuilds do not restart the live listeners.
   late Stream<List<ChatThread>> _threads = _load();
+
+  @override
+  void initState() {
+    super.initState();
+    _prefs.load();
+  }
+
+  /// Chats deleted on this device stay hidden until a newer message comes;
+  /// pinned people come first, each part newest first.
+  List<List<ChatThread>> _arrange(List<List<ChatThread>> groups) {
+    final shown = [
+      for (final group in groups)
+        if (group.first.updatedAt > _prefs.clearedAt(group.first.id)) group,
+    ];
+    return [
+      ...shown.where((group) => _prefs.isPinned(group.first.id)),
+      ...shown.where((group) => !_prefs.isPinned(group.first.id)),
+    ];
+  }
+
+  void _say(String message, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: AppText(message),
+          backgroundColor: error ? AppColors.danger : null,
+        ),
+      );
+  }
+
+  Future<bool> _confirm({
+    required String title,
+    required String message,
+    required String action,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: AppText(title),
+        content: AppText(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const AppText('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('inbox-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: AppText(action),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  /// Deletes the chat from this device only.
+  Future<void> _deleteChat(List<ChatThread> group, bool asSeller) async {
+    final ok = await _confirm(
+      title: 'Delete this chat?',
+      message:
+          'The chat and its messages are removed from this device. The '
+          'other person still has their copy, and a new message brings the '
+          'chat back.',
+      action: 'Delete',
+    );
+    if (!ok) return;
+    final backend = _chat.backendFor(asSeller: asSeller);
+    for (final thread in group) {
+      await _prefs.clear(thread.id);
+      if (thread.unreadFor(asSeller: asSeller) > 0) {
+        backend.markRead(thread.id, asSeller: asSeller).catchError((_) {});
+      }
+    }
+    _say('Chat deleted.');
+  }
+
+  Future<void> _setBlocked(
+    List<ChatThread> group,
+    bool asSeller,
+    bool blocked,
+  ) async {
+    if (blocked) {
+      final ok = await _confirm(
+        title: 'Block this account?',
+        message:
+            'They can no longer send you messages in this chat, and you '
+            'cannot message them. You can unblock them any time.',
+        action: 'Block',
+      );
+      if (!ok) return;
+    }
+    try {
+      for (final thread in group) {
+        await _chat.setBlocked(thread, asSeller: asSeller, blocked: blocked);
+      }
+      _say(blocked ? 'Account blocked.' : 'Account unblocked.');
+    } catch (_) {
+      _say(
+        blocked
+            ? 'Could not block. Check your connection and try again.'
+            : 'Could not unblock. Check your connection and try again.',
+        error: true,
+      );
+    }
+  }
 
   Stream<List<ChatThread>> _load() {
     final shopId = widget.shopId;
@@ -1034,99 +1245,126 @@ class _ChatInboxPageState extends State<ChatInboxPage> {
         message: tr(
           'Your conversations with shops load from the internet. Connect to Wi-Fi or mobile data to read and send messages.',
         ),
-        child: StreamBuilder<List<ChatThread>>(
-          stream: _threads,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const AppText(
-                        "Can't load messages",
-                        key: ValueKey('inbox-error'),
-                        style: TextStyle(color: AppColors.muted),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: () => setState(() => _threads = _load()),
-                        icon: const Icon(Icons.refresh, size: 18),
-                        label: const AppText('Try again'),
-                      ),
-                    ],
+        child: ListenableBuilder(
+          listenable: _prefs,
+          builder: (context, _) => StreamBuilder<List<ChatThread>>(
+            stream: _threads,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const AppText(
+                          "Can't load messages",
+                          key: ValueKey('inbox-error'),
+                          style: TextStyle(color: AppColors.muted),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: () => setState(() => _threads = _load()),
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: const AppText('Try again'),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            }
-            if (!snapshot.hasData) {
-              return const SkeletonList(
-                key: ValueKey('inbox-loading'),
-                leadingSize: 44,
-                roundLeading: true,
-                card: false,
-              );
-            }
-            final list = snapshot.data!;
-            if (list.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Text(
-                    shopInbox
-                        ? tr(
-                            'No messages yet. Buyers can message you from '
-                            'your items.',
-                          )
-                        : tr(
-                            'No messages yet. Tap "Message seller" on an item '
-                            'to ask a shop.',
-                          ),
-                    key: const ValueKey('inbox-empty'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.muted, height: 1.4),
-                  ),
-                ),
-              );
-            }
-            final groups = _groupByPerson(list);
-            return ListView.separated(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-              itemCount: groups.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final group = groups[index];
-                final latest = group.first;
-                final asSeller = _asSellerIn(latest);
-                return _InboxTile(
-                  thread: latest,
-                  asSeller: asSeller,
-                  // Unread messages across all of this person's chats.
-                  unread: group.fold(
-                    0,
-                    (sum, thread) => sum + thread.unreadFor(asSeller: asSeller),
-                  ),
-                  productName: group
-                      .map((thread) => thread.productName)
-                      .firstWhere((name) => name.isNotEmpty, orElse: () => ''),
-                  // In the combined list, say who each chat is with.
-                  showRole: !shopInbox,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => ChatPage(
-                        service: _chat,
-                        thread: latest,
-                        earlierThreads: group.skip(1).toList(),
-                        asSeller: asSeller,
-                        openItem: widget.openItem,
+                );
+              }
+              if (!snapshot.hasData) {
+                return const SkeletonList(
+                  key: ValueKey('inbox-loading'),
+                  leadingSize: 44,
+                  roundLeading: true,
+                  card: false,
+                );
+              }
+              final list = snapshot.data!;
+              final groups = _arrange(_groupByPerson(list));
+              if (groups.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Text(
+                      shopInbox
+                          ? tr(
+                              'No messages yet. Buyers can message you from '
+                              'your items.',
+                            )
+                          : tr(
+                              'No messages yet. Tap "Message seller" on an item '
+                              'to ask a shop.',
+                            ),
+                      key: const ValueKey('inbox-empty'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        height: 1.4,
                       ),
                     ),
                   ),
                 );
-              },
-            );
-          },
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                itemCount: groups.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final group = groups[index];
+                  final latest = group.first;
+                  final asSeller = _asSellerIn(latest);
+                  return _InboxTile(
+                    thread: latest,
+                    asSeller: asSeller,
+                    // Unread messages across all of this person's chats.
+                    unread: group.fold(
+                      0,
+                      (sum, thread) =>
+                          sum + thread.unreadFor(asSeller: asSeller),
+                    ),
+                    productName: group
+                        .map((thread) => thread.productName)
+                        .firstWhere(
+                          (name) => name.isNotEmpty,
+                          orElse: () => '',
+                        ),
+                    // In the combined list, say who each chat is with.
+                    showRole: !shopInbox,
+                    pinned: _prefs.isPinned(latest.id),
+                    blockedByMe: group.any(
+                      (thread) => thread.blockedBy(asSeller: asSeller),
+                    ),
+                    onPin: () => _prefs.setPinned(
+                      latest.id,
+                      !_prefs.isPinned(latest.id),
+                    ),
+                    onBlock: () => _setBlocked(
+                      group,
+                      asSeller,
+                      !group.any(
+                        (thread) => thread.blockedBy(asSeller: asSeller),
+                      ),
+                    ),
+                    onDelete: () => _deleteChat(group, asSeller),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ChatPage(
+                          service: _chat,
+                          thread: latest,
+                          earlierThreads: group.skip(1).toList(),
+                          asSeller: asSeller,
+                          openItem: widget.openItem,
+                          prefs: _prefs,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -1141,7 +1379,21 @@ class _InboxTile extends StatelessWidget {
     required this.productName,
     required this.showRole,
     required this.onTap,
+    required this.pinned,
+    required this.blockedByMe,
+    required this.onPin,
+    required this.onBlock,
+    required this.onDelete,
   });
+
+  /// Kept at the top of the list on this device.
+  final bool pinned;
+
+  /// The viewer blocked the other person in this chat.
+  final bool blockedByMe;
+  final VoidCallback onPin;
+  final VoidCallback onBlock;
+  final VoidCallback onDelete;
 
   /// The person's newest chat: its last message and time are shown.
   final ChatThread thread;
@@ -1168,8 +1420,11 @@ class _InboxTile extends StatelessWidget {
         key: ValueKey('inbox-${thread.id}'),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.line),
+          side: BorderSide(
+            color: pinned ? AppColors.primaryBorder : AppColors.line,
+          ),
         ),
+        contentPadding: const EdgeInsets.only(left: 16, right: 4),
         leading: CircleAvatar(
           backgroundColor: AppColors.primarySoft,
           foregroundColor: AppColors.primary,
@@ -1187,6 +1442,15 @@ class _InboxTile extends StatelessWidget {
                 ),
               ),
             ),
+            if (pinned) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.push_pin_rounded,
+                key: ValueKey('inbox-pinned-${thread.id}'),
+                size: 14,
+                color: AppColors.primary,
+              ),
+            ],
             if (showRole) ...[
               const SizedBox(width: 6),
               Container(
@@ -1236,24 +1500,108 @@ class _InboxTile extends StatelessWidget {
                   ? const TextStyle(fontStyle: FontStyle.italic)
                   : null,
             ),
+            if (blockedByMe)
+              Row(
+                key: ValueKey('inbox-blocked-${thread.id}'),
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Icon(Icons.block_rounded, size: 12, color: AppColors.danger),
+                  SizedBox(width: 4),
+                  AppText(
+                    'Blocked',
+                    style: TextStyle(
+                      color: AppColors.danger,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              _timeLabel(thread.updatedAt),
-              style: const TextStyle(color: AppColors.muted, fontSize: 11),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  _timeLabel(thread.updatedAt),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                ),
+                if (unread > 0) ...[
+                  const SizedBox(height: 4),
+                  _CountBadge(count: unread),
+                ],
+              ],
             ),
-            if (unread > 0) ...[
-              const SizedBox(height: 4),
-              _CountBadge(count: unread),
-            ],
+            // Chat settings: pin, block, delete.
+            PopupMenuButton<String>(
+              key: ValueKey('inbox-menu-${thread.id}'),
+              tooltip: tr('Chat settings'),
+              icon: const Icon(Icons.more_vert_rounded, color: AppColors.muted),
+              padding: EdgeInsets.zero,
+              onSelected: (action) => switch (action) {
+                'pin' => onPin(),
+                'block' => onBlock(),
+                _ => onDelete(),
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  key: const ValueKey('inbox-menu-pin'),
+                  value: 'pin',
+                  child: _MenuRow(
+                    icon: pinned
+                        ? Icons.push_pin_outlined
+                        : Icons.push_pin_rounded,
+                    text: pinned ? 'Unpin chat' : 'Pin chat',
+                  ),
+                ),
+                PopupMenuItem(
+                  key: const ValueKey('inbox-menu-block'),
+                  value: 'block',
+                  child: _MenuRow(
+                    icon: Icons.block_rounded,
+                    text: blockedByMe ? 'Unblock account' : 'Block account',
+                  ),
+                ),
+                const PopupMenuItem(
+                  key: ValueKey('inbox-menu-delete'),
+                  value: 'delete',
+                  child: _MenuRow(
+                    icon: Icons.delete_outline_rounded,
+                    text: 'Delete chat',
+                    danger: true,
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
         onTap: onTap,
       ),
+    );
+  }
+}
+
+/// An icon and a label in a chat's three-dot menu.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({required this.icon, required this.text, this.danger = false});
+
+  final IconData icon;
+  final String text;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = danger ? AppColors.danger : AppColors.ink;
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(width: 12),
+        AppText(text, style: TextStyle(color: color)),
+      ],
     );
   }
 }

@@ -161,6 +161,8 @@ flutter:
     - assets/accessories/
     - assets/motorcycles/
     - assets/motoscan-new-front-page.png
+    # Screenshots shown on the Help page.
+    - assets/help/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

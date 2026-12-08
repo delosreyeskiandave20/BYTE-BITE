@@ -207,7 +207,12 @@ class Shop {
     this.bannerUrl = '',
     this.latitude,
     this.longitude,
+    this.hasMechanic = false,
   });
+
+  /// Whether the shop has a mechanic, so buyers can also have their
+  /// motorcycle repaired or the part fitted there. Set by the owner.
+  final bool hasMechanic;
 
   /// Firestore document ID. This is the owner's Firebase Auth UID in cloud
   /// mode, and the owner email in local demo mode.
@@ -274,6 +279,7 @@ class Shop {
     double? latitude,
     double? longitude,
     bool clearLocation = false,
+    bool? hasMechanic,
   }) {
     return Shop(
       id: id,
@@ -288,6 +294,7 @@ class Shop {
       bannerUrl: bannerUrl ?? this.bannerUrl,
       latitude: clearLocation ? null : latitude ?? this.latitude,
       longitude: clearLocation ? null : longitude ?? this.longitude,
+      hasMechanic: hasMechanic ?? this.hasMechanic,
     );
   }
 
@@ -319,6 +326,7 @@ class Shop {
       bannerUrl: data['bannerUrl'] as String? ?? '',
       latitude: (data['latitude'] as num?)?.toDouble(),
       longitude: (data['longitude'] as num?)?.toDouble(),
+      hasMechanic: data['hasMechanic'] == true,
     );
   }
 }

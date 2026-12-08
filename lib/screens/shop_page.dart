@@ -6,6 +6,7 @@ import '../data/item_specs.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_slide_in.dart';
+import '../widgets/mechanic_badge.dart';
 import '../widgets/motoscan_wordmark.dart';
 import '../widgets/offline_widgets.dart';
 import '../data/my_motorcycle.dart';
@@ -1040,6 +1041,10 @@ class _ShopCard extends StatelessWidget {
               ],
             ),
           ),
+          if (shop.hasMechanic) ...[
+            const SizedBox(height: 10),
+            const MechanicBadge(detailed: true),
+          ],
           if (shop.description.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(

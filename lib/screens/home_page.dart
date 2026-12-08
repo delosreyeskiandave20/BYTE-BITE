@@ -51,6 +51,28 @@ class _MotoScanHomePageState extends State<MotoScanHomePage> {
     return name.isNotEmpty ? name : account.email.split('@').first;
   }
 
+  @override
+  void initState() {
+    super.initState();
+    widget.shopStore.addListener(_onStoreChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.shopStore.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  /// Tells the seller when another device logged this one out.
+  void _onStoreChanged() {
+    if (!mounted || !widget.shopStore.takeLoggedOutRemotely()) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: AppText('You were logged out from another device.'),
+      ),
+    );
+  }
+
   void _open(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 

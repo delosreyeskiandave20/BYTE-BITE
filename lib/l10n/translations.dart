@@ -1019,11 +1019,6 @@ const translations = <String, Map<String, String>>{
     'fil': 'Wala pang scan. Lalabas dito ang mga piyesang natukoy mo gamit ang Scan, kahit offline.',
     'ceb': 'Wala pay scan. Makita dinhi ang mga piyesa nga imong nailhan gamit ang Scan, bisan offline.',
   },
-  'When and where your seller account was signed in. Only the town is saved, never your exact location.':
-      {
-        'fil': 'Kailan at saan nag-sign in ang iyong seller account. Bayan lang ang sine-save, hindi ang eksaktong lokasyon mo.',
-        'ceb': 'Kanus-a ug asa nag-sign in ang imong seller account. Lungsod lang ang gi-save, dili ang eksaktong lokasyon nimo.',
-      },
   'Sign in as a seller to see your login history.': {
     'fil': 'Mag-sign in bilang nagbebenta para makita ang iyong kasaysayan ng pag-login.',
     'ceb': 'Pag-sign in isip tigbaligya aron makita ang imong kasaysayan sa pag-login.',
@@ -1080,56 +1075,260 @@ const translations = <String, Map<String, String>>{
     'fil': 'Paano ako maghahanap ng piyesa?',
     'ceb': 'Unsaon nako pagpangita og piyesa?',
   },
-  'Tap Search on the home screen and type the part, or open a category like Engine or Electrical. Choose your motorcycle to see parts that fit it.':
-      {
-        'fil': 'Pindutin ang Search sa home screen at i-type ang piyesa, o buksan ang isang kategorya tulad ng Engine o Electrical. Piliin ang motor mo para makita ang mga piyesang sakto rito.',
-        'ceb': 'Pindota ang Search sa home screen ug i-type ang piyesa, o ablihi ang usa ka kategorya sama sa Engine o Electrical. Pilia ang imong motor aron makita ang mga piyesa nga haom niini.',
-      },
   'How does Scan work?': {
     'fil': 'Paano gumagana ang Scan?',
     'ceb': 'Giunsa pagtrabaho sa Scan?',
   },
-  'Open Scan, take a clear photo of the part, and the AI names it. Scan needs internet. Your past scans are in Scan history.':
-      {
-        'fil': 'Buksan ang Scan, kumuha ng malinaw na litrato ng piyesa, at papangalanan ito ng AI. Kailangan ng internet ang Scan. Nasa Kasaysayan ng pag-scan ang mga nakaraan mong scan.',
-        'ceb': 'Ablihi ang Scan, pagkuha og klaro nga litrato sa piyesa, ug nganlan kini sa AI. Nagkinahanglan og internet ang Scan. Anaa sa Kasaysayan sa pag-scan ang imong mga nangaging scan.',
-      },
   'Where are the sizes for my motorcycle?': {
     'fil': 'Nasaan ang mga sukat para sa motor ko?',
     'ceb': 'Asa ang mga sukod para sa akong motor?',
   },
-  'Open Motorcycle sizes from the home screen to see tires, oil, battery, spark plug and more for each model. Sizes work offline.':
-      {
-        'fil': 'Buksan ang Motorcycle sizes sa home screen para makita ang gulong, langis, baterya, spark plug at iba pa sa bawat modelo. Gumagana ang mga sukat kahit offline.',
-        'ceb': 'Ablihi ang Motorcycle sizes sa home screen aron makita ang ligid, lana, baterya, spark plug ug uban pa sa matag modelo. Molihok ang mga sukod bisan offline.',
-      },
   'How do I buy from a shop?': {
     'fil': 'Paano ako bibili sa isang shop?',
     'ceb': 'Unsaon nako pagpalit sa usa ka shop?',
   },
-  'Open the Shop tab, pick a shop and message the seller in the app. Shops need internet.':
-      {
-        'fil': 'Buksan ang Shop tab, pumili ng shop at mag-message sa nagbebenta sa app. Kailangan ng internet ang mga shop.',
-        'ceb': 'Ablihi ang Shop tab, pagpili og shop ug mag-message sa tigbaligya sa app. Nagkinahanglan og internet ang mga shop.',
-      },
   'What works offline?': {
     'fil': 'Ano ang gumagana kahit offline?',
     'ceb': 'Unsay molihok bisan offline?',
   },
-  'Searching parts, motorcycle sizes, scan history and a saved shop work without signal. Shops, messages, Scan and the seller dashboard need internet.':
-      {
-        'fil': 'Gumagana kahit walang signal ang paghahanap ng piyesa, mga sukat ng motor, kasaysayan ng pag-scan at naka-save na shop. Kailangan ng internet ang mga shop, mensahe, Scan at dashboard ng nagbebenta.',
-        'ceb': 'Molihok bisan walay signal ang pagpangita og piyesa, mga sukod sa motor, kasaysayan sa pag-scan ug na-save nga shop. Nagkinahanglan og internet ang mga shop, mensahe, Scan ug dashboard sa tigbaligya.',
-      },
   'I sell parts. How do I list my shop?': {
     'fil': 'Nagbebenta ako ng piyesa. Paano ko ilalagay ang shop ko?',
     'ceb': 'Nagbaligya ko og piyesa. Unsaon nako pagbutang sa akong shop?',
   },
-  'Open Seller dashboard from the menu, create a seller account, then add your shop details, picture, location and items.':
+  'Tap a question to see the steps and a picture.': {
+    'fil': 'Pindutin ang isang tanong para makita ang mga hakbang at larawan.',
+    'ceb':
+        'Pindota ang usa ka pangutana aron makita ang mga lakang ug hulagway.',
+  },
+  'Tap the picture to zoom': {
+    'fil': 'Pindutin ang larawan para palakihin',
+    'ceb': 'Pindota ang hulagway aron padak-on',
+  },
+  'Tap the Search button at the top of the home screen.': {
+    'fil': 'Pindutin ang Search button sa itaas ng home screen.',
+    'ceb': 'Pindota ang Search button sa ibabaw sa home screen.',
+  },
+  'Type the part name or part number, or tap a category like Engine or Brakes.':
       {
-        'fil': 'Buksan ang Dashboard ng nagbebenta sa menu, gumawa ng seller account, saka idagdag ang detalye, litrato, lokasyon at mga item ng shop mo.',
-        'ceb': 'Ablihi ang Dashboard sa tigbaligya sa menu, paghimo og seller account, dayon idugang ang detalye, litrato, lokasyon ug mga item sa imong shop.',
+        'fil': 'I-type ang pangalan o numero ng piyesa, o pindutin ang isang kategorya tulad ng Engine o Brakes.',
+        'ceb': 'I-type ang ngalan o numero sa piyesa, o pindota ang usa ka kategorya sama sa Engine o Brakes.',
       },
+  'Tap a part to see its details.': {
+    'fil': 'Pindutin ang isang piyesa para makita ang mga detalye nito.',
+    'ceb': 'Pindota ang usa ka piyesa aron makita ang mga detalye niini.',
+  },
+  'Searching parts works offline.': {
+    'fil': 'Gumagana ang paghahanap ng piyesa kahit offline.',
+    'ceb': 'Molihok ang pagpangita og piyesa bisan offline.',
+  },
+  'Tap Scan at the bottom of the screen.': {
+    'fil': 'Pindutin ang Scan sa ibaba ng screen.',
+    'ceb': 'Pindota ang Scan sa ubos sa screen.',
+  },
+  'Tap Take a photo, or Upload to use a picture from your phone.': {
+    'fil': 'Pindutin ang Kumuha ng litrato, o I-upload para gumamit ng litrato mula sa phone mo.',
+    'ceb': 'Pindota ang Pagkuha og litrato, o I-upload aron mogamit og litrato gikan sa imong phone.',
+  },
+  'Wait a moment and the AI names the part.': {
+    'fil': 'Maghintay sandali at papangalanan ng AI ang piyesa.',
+    'ceb': 'Paghulat kadiyot ug nganlan sa AI ang piyesa.',
+  },
+  'Scan needs internet. Your past scans are in Scan history in the menu.': {
+    'fil': 'Kailangan ng internet ang Scan. Nasa Kasaysayan ng pag-scan sa menu ang mga nakaraan mong scan.',
+    'ceb': 'Nagkinahanglan og internet ang Scan. Anaa sa Kasaysayan sa pag-scan sa menu ang imong mga nangaging scan.',
+  },
+  'On the home screen, scroll down and tap Sizes.': {
+    'fil': 'Sa home screen, mag-scroll pababa at pindutin ang Mga sukat.',
+    'ceb': 'Sa home screen, pag-scroll paubos ug pindota ang Mga sukod.',
+  },
+  'Choose your motorcycle at the top.': {
+    'fil': 'Piliin ang motor mo sa itaas.',
+    'ceb': 'Pilia ang imong motor sa ibabaw.',
+  },
+  'Tap a size, like Front tire or Battery, to see a photo.': {
+    'fil': 'Pindutin ang isang sukat, tulad ng Front tire o Battery, para makita ang litrato.',
+    'ceb': 'Pindota ang usa ka sukod, sama sa Front tire o Battery, aron makita ang litrato.',
+  },
+  'Sizes work offline.': {
+    'fil': 'Gumagana ang mga sukat kahit offline.',
+    'ceb': 'Molihok ang mga sukod bisan offline.',
+  },
+  'Tap Shop at the bottom of the screen.': {
+    'fil': 'Pindutin ang Shop sa ibaba ng screen.',
+    'ceb': 'Pindota ang Shop sa ubos sa screen.',
+  },
+  'Pick a shop, then tap the item you want.': {
+    'fil': 'Pumili ng shop, saka pindutin ang item na gusto mo.',
+    'ceb': 'Pagpili og shop, dayon pindota ang item nga imong gusto.',
+  },
+  'Scroll down and tap Message seller to ask or order.': {
+    'fil': 'Mag-scroll pababa at pindutin ang I-message ang seller para magtanong o umorder.',
+    'ceb': 'Pag-scroll paubos ug pindota ang I-message ang seller aron mangutana o mo-order.',
+  },
+  'Shops need internet.': {
+    'fil': 'Kailangan ng internet ang mga shop.',
+    'ceb': 'Nagkinahanglan og internet ang mga shop.',
+  },
+  'With no signal, a black Offline mode bar shows at the top.': {
+    'fil': 'Kapag walang signal, may lalabas na itim na Offline mode bar sa itaas.',
+    'ceb':
+        'Kung walay signal, mogawas ang itom nga Offline mode bar sa ibabaw.',
+  },
+  'Searching parts, motorcycle sizes, scan history and your saved shop still work.':
+      {
+        'fil': 'Gumagana pa rin ang paghahanap ng piyesa, mga sukat ng motor, kasaysayan ng pag-scan at ang naka-save mong shop.',
+        'ceb': 'Molihok gihapon ang pagpangita og piyesa, mga sukod sa motor, kasaysayan sa pag-scan ug ang imong na-save nga shop.',
+      },
+  'Shops, messages, Scan and the seller dashboard come back when you are online again.':
+      {
+        'fil': 'Babalik ang mga shop, mensahe, Scan at dashboard ng nagbebenta kapag online ka na ulit.',
+        'ceb': 'Mobalik ang mga shop, mensahe, Scan ug dashboard sa tigbaligya kung online ka na usab.',
+      },
+  'Open the menu and tap Seller dashboard.': {
+    'fil': 'Buksan ang menu at pindutin ang Dashboard ng nagbebenta.',
+    'ceb': 'Ablihi ang menu ug pindota ang Dashboard sa tigbaligya.',
+  },
+  'Tap Create owner account and fill in your details.': {
+    'fil': 'Pindutin ang Create owner account at ilagay ang mga detalye mo.',
+    'ceb': 'Pindota ang Create owner account ug isulat ang imong mga detalye.',
+  },
+  'Add your shop details, picture, location and items.': {
+    'fil': 'Idagdag ang detalye, litrato, lokasyon at mga item ng shop mo.',
+    'ceb': 'Idugang ang detalye, litrato, lokasyon ug mga item sa imong shop.',
+  },
+  'The seller dashboard needs internet.': {
+    'fil': 'Kailangan ng internet ang dashboard ng nagbebenta.',
+    'ceb': 'Nagkinahanglan og internet ang dashboard sa tigbaligya.',
+  },
+  'Profile & sign-in': {
+    'fil': 'Profile at pag-sign in',
+    'ceb': 'Profile ug pag-sign in',
+  },
+  'Danger zone': {'fil': 'Mapanganib na bahagi', 'ceb': 'Delikado nga bahin'},
+  'Seller account': {'fil': 'Seller account', 'ceb': 'Seller account'},
+  'Change the name shown in the menu.': {
+    'fil': 'Palitan ang pangalang makikita sa menu.',
+    'ceb': 'Usba ang ngalan nga makita sa menu.',
+  },
+  'Use a password only you know.': {
+    'fil': 'Gumamit ng password na ikaw lang ang nakakaalam.',
+    'ceb': 'Gamita ang password nga ikaw ra ang nasayod.',
+  },
+  'When and where your seller account was signed in. Only the town is saved, never your exact location. See a device you do not know? Log it out, then change your password.':
+      {
+        'fil': 'Kailan at saan nag-sign in ang iyong seller account. Bayan lang ang sine-save, hindi ang eksaktong lokasyon mo. May device na hindi mo kilala? I-log out ito, saka palitan ang password mo.',
+        'ceb': 'Kanus-a ug asa nag-sign in ang imong seller account. Lungsod lang ang gi-save, dili ang eksaktong lokasyon nimo. Naay device nga wala nimo mailhi? I-log out kini, dayon usba ang imong password.',
+      },
+  'Log out all other devices': {
+    'fil': 'I-log out ang lahat ng ibang device',
+    'ceb': 'I-log out ang tanang ubang device',
+  },
+  'Log out this device?': {
+    'fil': 'I-log out ang device na ito?',
+    'ceb': 'I-log out kining device?',
+  },
+  'It is signed out of your seller account the next time MotoScan is open there with internet.':
+      {
+        'fil': 'Masa-sign out ito sa seller account mo sa susunod na bukas ang MotoScan doon na may internet.',
+        'ceb': 'Ma-sign out kini sa imong seller account sa sunod nga abli ang MotoScan didto nga naay internet.',
+      },
+  'Log out all other devices?': {
+    'fil': 'I-log out ang lahat ng ibang device?',
+    'ceb': 'I-log out ang tanang ubang device?',
+  },
+  'Every device except this one is signed out of your seller account. This device stays signed in.':
+      {
+        'fil': 'Masa-sign out sa seller account mo ang lahat ng device maliban dito. Mananatiling naka-sign in ang device na ito.',
+        'ceb': 'Ma-sign out sa imong seller account ang tanang device gawas niini. Magpabiling naka-sign in kining device.',
+      },
+  'That device is logged out.': {
+    'fil': 'Naka-log out na ang device na iyon.',
+    'ceb': 'Naka-log out na kadtong device.',
+  },
+  'All other devices are logged out.': {
+    'fil': 'Naka-log out na ang lahat ng ibang device.',
+    'ceb': 'Naka-log out na ang tanang ubang device.',
+  },
+  'Could not log out that device. Check your internet and try again.': {
+    'fil': 'Hindi ma-log out ang device na iyon. Tingnan ang internet at subukang muli.',
+    'ceb': 'Dili ma-log out kadtong device. Susiha ang internet ug sulayi pag-usab.',
+  },
+  'This device': {'fil': 'Ang device na ito', 'ceb': 'Kining device'},
+  'Logged out': {'fil': 'Naka-log out', 'ceb': 'Naka-log out'},
+  'Device': {'fil': 'Device', 'ceb': 'Device'},
+  'You were logged out from another device.': {
+    'fil': 'Na-log out ka mula sa ibang device.',
+    'ceb': 'Gi-log out ka gikan sa laing device.',
+  },
+  'Chat settings': {'fil': 'Mga setting ng chat', 'ceb': 'Mga setting sa chat'},
+  'Pin chat': {'fil': 'I-pin ang chat', 'ceb': 'I-pin ang chat'},
+  'Unpin chat': {'fil': 'I-unpin ang chat', 'ceb': 'I-unpin ang chat'},
+  'Block account': {'fil': 'I-block ang account', 'ceb': 'I-block ang account'},
+  'Unblock account': {
+    'fil': 'I-unblock ang account',
+    'ceb': 'I-unblock ang account',
+  },
+  'Delete chat': {'fil': 'Burahin ang chat', 'ceb': 'Papasa ang chat'},
+  'Blocked': {'fil': 'Naka-block', 'ceb': 'Naka-block'},
+  'Unblock': {'fil': 'I-unblock', 'ceb': 'I-unblock'},
+  'Block': {'fil': 'I-block', 'ceb': 'I-block'},
+  'Delete this chat?': {
+    'fil': 'Burahin ang chat na ito?',
+    'ceb': 'Papason kining chat?',
+  },
+  'The chat and its messages are removed from this device. The other person still has their copy, and a new message brings the chat back.':
+      {
+        'fil': 'Aalisin ang chat at mga mensahe nito sa device na ito. May kopya pa rin ang kausap mo, at babalik ang chat kapag may bagong mensahe.',
+        'ceb': 'Tangtangon ang chat ug mga mensahe niini sa kining device. Naa gihapoy kopya ang imong kaistorya, ug mobalik ang chat kung naay bag-ong mensahe.',
+      },
+  'Chat deleted.': {
+    'fil': 'Nabura na ang chat.',
+    'ceb': 'Napapas na ang chat.',
+  },
+  'Block this account?': {
+    'fil': 'I-block ang account na ito?',
+    'ceb': 'I-block kining account?',
+  },
+  'They can no longer send you messages in this chat, and you cannot message them. You can unblock them any time.':
+      {
+        'fil': 'Hindi na sila makakapagpadala ng mensahe sa iyo sa chat na ito, at hindi mo rin sila mame-message. Puwede mo silang i-unblock kahit kailan.',
+        'ceb': 'Dili na sila makapadala og mensahe kanimo sa kining chat, ug dili pud ka maka-message kanila. Mahimo nimo silang i-unblock bisan kanus-a.',
+      },
+  'Account blocked.': {
+    'fil': 'Na-block na ang account.',
+    'ceb': 'Na-block na ang account.',
+  },
+  'Account unblocked.': {
+    'fil': 'Na-unblock na ang account.',
+    'ceb': 'Na-unblock na ang account.',
+  },
+  'Could not block. Check your connection and try again.': {
+    'fil': 'Hindi ma-block. Tingnan ang koneksyon at subukang muli.',
+    'ceb': 'Dili ma-block. Susiha ang koneksyon ug sulayi pag-usab.',
+  },
+  'Could not unblock. Check your connection and try again.': {
+    'fil': 'Hindi ma-unblock. Tingnan ang koneksyon at subukang muli.',
+    'ceb': 'Dili ma-unblock. Susiha ang koneksyon ug sulayi pag-usab.',
+  },
+  'You blocked this account. Unblock to send messages.': {
+    'fil': 'Na-block mo ang account na ito. I-unblock para makapagpadala ng mensahe.',
+    'ceb':
+        'Imong gi-block kining account. I-unblock aron makapadala og mensahe.',
+  },
+  'You cannot send messages in this chat.': {
+    'fil': 'Hindi ka makakapagpadala ng mensahe sa chat na ito.',
+    'ceb': 'Dili ka makapadala og mensahe sa kining chat.',
+  },
+  'Mechanic available': {'fil': 'May mekaniko', 'ceb': 'Naay mekaniko'},
+  'Mechanic available · repairs and fitting done here': {
+    'fil': 'May mekaniko · dito na rin nagpapaayos at nagpapakabit',
+    'ceb': 'Naay mekaniko · diri na pud magpaayo ug magpataod',
+  },
+  'We have a mechanic': {'fil': 'May mekaniko kami', 'ceb': 'Naa mi mekaniko'},
+  'Buyers see that your shop also repairs motorcycles and fits parts.': {
+    'fil': 'Makikita ng mga mamimili na nag-aayos din ng motor at nagkakabit ng piyesa ang shop mo.',
+    'ceb': 'Makita sa mga pumapalit nga nag-ayo pud og motor ug nagtaod og piyesa ang imong shop.',
+  },
   'Find motorcycle parts that fit, check sizes, and buy from local shops.': {
     'fil': 'Maghanap ng piyesang sakto sa motor mo, tingnan ang mga sukat, at bumili sa mga lokal na shop.',
     'ceb': 'Pangitag piyesa nga haom sa imong motor, susiha ang mga sukod, ug palit sa mga lokal nga shop.',

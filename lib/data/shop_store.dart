@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/shop.dart';
 import 'cloudinary_photo_storage.dart';
@@ -277,6 +278,113 @@ class ShopStore extends ChangeNotifier {
       // dashboard reacts instead of keeping a stale session.
       notifyListeners();
     });
+    // A seller still signed in from last time: keep watching for a log-out
+    // sent from another device.
+    unawaited(_resumeLoginSession());
+  }
+
+  // ---- This device's sign-in, and logging out other devices ----
+
+  static const _loginSessionKey = 'seller_login_session';
+
+  String? _loginSessionId;
+  StreamSubscription<bool>? _loginSessionSubscription;
+  bool _wasLoggedOutRemotely = false;
+
+  /// The id of this device's own sign-in in [loginHistory]; null when
+  /// signed out or when the sign-in could not be recorded.
+  String? get loginSessionId => _loginSessionId;
+
+  /// True once after another device logged this one out, so the screen can
+  /// say so. Reading it clears it.
+  bool takeLoggedOutRemotely() {
+    final value = _wasLoggedOutRemotely;
+    _wasLoggedOutRemotely = false;
+    return value;
+  }
+
+  /// Logs out one other sign-in of this seller account.
+  Future<void> logOutLogin(String id) async {
+    final uid = signedInAccount?.uid;
+    if (uid == null) throw StateError('Sign in first.');
+    if (id == _loginSessionId) {
+      await signOut();
+      return;
+    }
+    await loginHistory.end(uid, id);
+  }
+
+  /// Logs out every sign-in in [records] except this device's own. Returns
+  /// how many were logged out.
+  Future<int> logOutOtherLogins(List<LoginRecord> records) async {
+    final uid = signedInAccount?.uid;
+    if (uid == null) throw StateError('Sign in first.');
+    final others = [
+      for (final record in records)
+        if (record.id.isNotEmpty &&
+            !record.isEnded &&
+            record.id != _loginSessionId)
+          record.id,
+    ];
+    await Future.wait([for (final id in others) loginHistory.end(uid, id)]);
+    return others.length;
+  }
+
+  Future<void> _resumeLoginSession() async {
+    final uid = signedInAccount?.uid;
+    if (uid == null) return;
+    try {
+      final saved = (await SharedPreferences.getInstance()).getString(
+        _loginSessionKey,
+      );
+      if (saved == null || !saved.startsWith('$uid|')) return;
+      // Signed out, or signed in again, while the phone's storage was read.
+      if (signedInAccount?.uid != uid || _loginSessionId != null) return;
+      _watchLoginSession(uid, saved.substring(uid.length + 1));
+    } catch (_) {
+      // No saved sign-in: this device cannot be logged out remotely until
+      // the seller signs in again.
+    }
+  }
+
+  void _watchLoginSession(String uid, String id) {
+    _loginSessionSubscription?.cancel();
+    _loginSessionId = id;
+    _loginSessionSubscription = loginHistory.watchEnded(uid, id).listen((
+      ended,
+    ) {
+      if (!ended || _loginSessionId != id) return;
+      // Another device logged this one out.
+      _wasLoggedOutRemotely = true;
+      unawaited(signOut(markEnded: false));
+    }, onError: (_) {});
+    notifyListeners();
+  }
+
+  Future<void> _saveLoginSession(String uid, String id) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(
+        _loginSessionKey,
+        '$uid|$id',
+      );
+    } catch (_) {
+      // Still watched until the app closes.
+    }
+  }
+
+  /// Stops watching this device's sign-in. Nothing here is waited for, so
+  /// signing out is never held up by the phone's storage.
+  void _forgetLoginSession() {
+    // This can run from inside the subscription's own listener, where
+    // waiting for the cancel would never finish.
+    unawaited(_loginSessionSubscription?.cancel());
+    _loginSessionSubscription = null;
+    _loginSessionId = null;
+    unawaited(
+      SharedPreferences.getInstance()
+          .then((prefs) => prefs.remove(_loginSessionKey))
+          .catchError((Object _) => false),
+    );
   }
 
   void _subscribeToShops() {
@@ -449,6 +557,7 @@ class ShopStore extends ChangeNotifier {
       await deleteShop(ownerEmail: account.email);
     }
     await ownerAuth.deleteAccount(password: password);
+    _forgetLoginSession();
     notifyListeners();
   }
 
@@ -462,17 +571,34 @@ class ShopStore extends ChangeNotifier {
           _findLoginPlace ??
           (Firebase.apps.isNotEmpty ? currentLoginPlace : null);
       final place = await findPlace?.call() ?? '';
-      await loginHistory.record(
+      final id = await loginHistory.record(
         uid,
         place: place.length > 120 ? place.substring(0, 120) : place,
         device: currentDeviceName(),
       );
+      // Signed out while the town was being found.
+      if (signedInAccount?.uid != uid) return;
+      _watchLoginSession(uid, id);
+      await _saveLoginSession(uid, id);
     } catch (error) {
       debugPrint('Login not added to the history: $error');
     }
   }
 
-  Future<void> signOut() async {
+  /// Signs the seller out. [markEnded] also shows this sign-in as logged
+  /// out in the login history; it is off when another device already did.
+  Future<void> signOut({bool markEnded = true}) async {
+    final uid = signedInAccount?.uid;
+    final sessionId = _loginSessionId;
+    _forgetLoginSession();
+    if (markEnded && uid != null && sessionId != null) {
+      // Must run while still signed in; never holds up the sign-out.
+      try {
+        await loginHistory
+            .end(uid, sessionId)
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {}
+    }
     await _ownerAuth?.signOut();
     notifyListeners();
   }
@@ -605,6 +731,7 @@ class ShopStore extends ChangeNotifier {
     required String name,
     required String location,
     required String description,
+    bool? hasMechanic,
   }) async {
     final normalizedEmail = _normalizeEmail(ownerEmail);
     _validateEmail(normalizedEmail);
@@ -646,6 +773,8 @@ class ShopStore extends ChangeNotifier {
       // Saved separately by [setShopLocation]; kept as it is here.
       latitude: existing?.latitude,
       longitude: existing?.longitude,
+      // Kept as it is unless the owner changed the switch.
+      hasMechanic: hasMechanic ?? existing?.hasMechanic ?? false,
     );
 
     if (firestore == null) {
@@ -657,10 +786,12 @@ class ShopStore extends ChangeNotifier {
     // the email is verified; refresh it in case it was verified just now.
     if (shop.isVerified) await _ownerAuth?.refreshIdToken();
     await _commit(
-      _shopRef(
-        firestore,
-        account.uid,
-      ).set(shop.toMap(), SetOptions(merge: true)),
+      _shopRef(firestore, account.uid).set({
+        ...shop.toMap(),
+        // Written only when it changes, so every other save stays the same.
+        if (shop.hasMechanic != (existing?.hasMechanic ?? false))
+          'hasMechanic': shop.hasMechanic,
+      }, SetOptions(merge: true)),
     );
     _shopDocuments[account.uid] = shop;
     _productsByShop[account.uid] ??= shop.products;
@@ -1149,6 +1280,7 @@ class ShopStore extends ChangeNotifier {
   void dispose() {
     _shopsSubscription?.cancel();
     _authStateSubscription?.cancel();
+    _loginSessionSubscription?.cancel();
     for (final subscription in _productSubscriptions.values) {
       subscription.cancel();
     }

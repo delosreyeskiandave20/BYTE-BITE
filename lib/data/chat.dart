@@ -30,6 +30,8 @@ class ChatThread {
     this.updatedAt = 0,
     this.buyerUnread = 0,
     this.sellerUnread = 0,
+    this.blockedBySeller = false,
+    this.blockedByBuyer = false,
   });
 
   static String idFor(String shopId, String buyerUid) => '${shopId}_$buyerUid';
@@ -48,6 +50,8 @@ class ChatThread {
       updatedAt: toInt(map['updatedAt']),
       buyerUnread: toInt(map['buyerUnread']),
       sellerUnread: toInt(map['sellerUnread']),
+      blockedBySeller: map['blockedBySeller'] == true,
+      blockedByBuyer: map['blockedByBuyer'] == true,
     );
   }
 
@@ -69,6 +73,17 @@ class ChatThread {
   final int buyerUnread;
   final int sellerUnread;
 
+  /// The shop blocked this buyer, or the buyer blocked this shop. While
+  /// either is set nobody can send in this chat (firestore.rules agrees).
+  final bool blockedBySeller;
+  final bool blockedByBuyer;
+
+  bool get isBlocked => blockedBySeller || blockedByBuyer;
+
+  /// Whether [asSeller]'s side is the one that blocked.
+  bool blockedBy({required bool asSeller}) =>
+      asSeller ? blockedBySeller : blockedByBuyer;
+
   int unreadFor({required bool asSeller}) =>
       asSeller ? sellerUnread : buyerUnread;
 
@@ -83,6 +98,9 @@ class ChatThread {
     'updatedAt': updatedAt,
     'buyerUnread': buyerUnread,
     'sellerUnread': sellerUnread,
+    // Never part of a new chat: only written when someone blocks.
+    if (blockedBySeller) 'blockedBySeller': true,
+    if (blockedByBuyer) 'blockedByBuyer': true,
   };
 
   ChatThread copyWith({
@@ -92,6 +110,8 @@ class ChatThread {
     int? updatedAt,
     int? buyerUnread,
     int? sellerUnread,
+    bool? blockedBySeller,
+    bool? blockedByBuyer,
   }) {
     return ChatThread(
       id: id,
@@ -105,6 +125,8 @@ class ChatThread {
       updatedAt: updatedAt ?? this.updatedAt,
       buyerUnread: buyerUnread ?? this.buyerUnread,
       sellerUnread: sellerUnread ?? this.sellerUnread,
+      blockedBySeller: blockedBySeller ?? this.blockedBySeller,
+      blockedByBuyer: blockedByBuyer ?? this.blockedByBuyer,
     );
   }
 }
@@ -266,6 +288,14 @@ abstract class ChatBackend {
 
   Future<void> markRead(String chatId, {required bool asSeller});
 
+  /// Blocks or unblocks the other person in [chatId], from [asSeller]'s
+  /// side. Each side sets only its own block.
+  Future<void> setBlocked(
+    String chatId, {
+    required bool asSeller,
+    required bool blocked,
+  });
+
   /// Changes the signed-in user's own message: new [text], or [deleted]
   /// (its text is then cleared). Keeps the chat preview in step when it is
   /// the latest message.
@@ -359,7 +389,9 @@ class FirestoreChatBackend implements ChatBackend {
         a.buyerUnread == b.buyerUnread &&
         a.sellerUnread == b.sellerUnread &&
         a.lastMessage == b.lastMessage &&
-        a.productName == b.productName;
+        a.productName == b.productName &&
+        a.blockedBySeller == b.blockedBySeller &&
+        a.blockedByBuyer == b.blockedByBuyer;
   }
 
   @override
@@ -435,6 +467,17 @@ class FirestoreChatBackend implements ChatBackend {
   Future<void> markRead(String chatId, {required bool asSeller}) {
     return _chats.doc(chatId).update({
       asSeller ? 'sellerUnread' : 'buyerUnread': 0,
+    });
+  }
+
+  @override
+  Future<void> setBlocked(
+    String chatId, {
+    required bool asSeller,
+    required bool blocked,
+  }) {
+    return _chats.doc(chatId).update({
+      asSeller ? 'blockedBySeller' : 'blockedByBuyer': blocked,
     });
   }
 
@@ -537,6 +580,9 @@ class InMemoryChatBackend implements ChatBackend {
   }) async {
     final now = DateTime.now().millisecondsSinceEpoch + _nextId;
     final current = _threads[thread.id] ?? thread;
+    if (current.isBlocked) {
+      throw const ChatException('You cannot send messages in this chat.');
+    }
     _threads[thread.id] = current.copyWith(
       productName: item?.name,
       lastMessage: text,
@@ -564,6 +610,20 @@ class InMemoryChatBackend implements ChatBackend {
     _threads[chatId] = asSeller
         ? thread.copyWith(sellerUnread: 0)
         : thread.copyWith(buyerUnread: 0);
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> setBlocked(
+    String chatId, {
+    required bool asSeller,
+    required bool blocked,
+  }) async {
+    final thread = _threads[chatId];
+    if (thread == null) return;
+    _threads[chatId] = asSeller
+        ? thread.copyWith(blockedBySeller: blocked)
+        : thread.copyWith(blockedByBuyer: blocked);
     _changes.add(null);
   }
 
@@ -807,6 +867,9 @@ class ChatService {
         'Messages can be up to $maxChatMessageLength characters.',
       );
     }
+    if (thread.isBlocked) {
+      throw const ChatException('You cannot send messages in this chat.');
+    }
     final sender = backendFor(asSeller: asSeller);
     final uid = sender.currentUid;
     if (uid == null) throw const ChatException('Sign in to send messages.');
@@ -819,6 +882,16 @@ class ChatService {
       item: item,
     );
   }
+
+  /// Blocks or unblocks the other person in [thread]: while blocked,
+  /// neither side can send there.
+  Future<void> setBlocked(
+    ChatThread thread, {
+    required bool asSeller,
+    required bool blocked,
+  }) =>
+      backendFor(asSeller: asSeller)
+          .setBlocked(thread.id, asSeller: asSeller, blocked: blocked);
 
   /// Replaces the text of the seller's own [message] in [chatId]. Only
   /// sellers may, for [ChatMessage.changeWindow] after sending.
@@ -876,3 +949,73 @@ class ChatService {
     return backend;
   }
 }
+
+/// What this device remembers about its chat list: which chats are pinned
+/// to the top, and which were deleted here. Kept on the phone, so it is
+/// personal to this device and changes nothing for the other person.
+class ChatPrefs extends ChangeNotifier {
+  static const _pinnedKey = 'chat_pinned';
+  static const _clearedKey = 'chat_cleared';
+
+  final _pinned = <String>{};
+
+  /// Chat ID -> the time (epoch milliseconds) it was deleted on this device.
+  final _cleared = <String, int>{};
+  Future<void>? _loading;
+
+  /// Reads what was saved; safe to call often.
+  Future<void> load() => _loading ??= _load();
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _pinned.addAll(prefs.getStringList(_pinnedKey) ?? const []);
+      for (final entry
+          in prefs.getStringList(_clearedKey) ?? const <String>[]) {
+        final split = entry.lastIndexOf('|');
+        final at = split < 0 ? null : int.tryParse(entry.substring(split + 1));
+        if (at != null) _cleared[entry.substring(0, split)] = at;
+      }
+      notifyListeners();
+    } catch (_) {
+      // Nothing saved, or no storage: nothing is pinned or deleted.
+    }
+  }
+
+  Future<void> _save() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_pinnedKey, _pinned.toList());
+      await prefs.setStringList(_clearedKey, [
+        for (final entry in _cleared.entries) '${entry.key}|${entry.value}',
+      ]);
+    } catch (_) {
+      // Kept until the app closes.
+    }
+  }
+
+  bool isPinned(String chatId) => _pinned.contains(chatId);
+
+  Future<void> setPinned(String chatId, bool pinned) {
+    pinned ? _pinned.add(chatId) : _pinned.remove(chatId);
+    notifyListeners();
+    return _save();
+  }
+
+  /// Messages sent at or before this time are hidden on this device; 0 when
+  /// the chat was never deleted here.
+  int clearedAt(String chatId) => _cleared[chatId] ?? 0;
+
+  /// Deletes the chat from this device: it leaves the list and its
+  /// messages so far are hidden here. A new message brings the chat back
+  /// with only the new messages.
+  Future<void> clear(String chatId, {int? at}) {
+    _cleared[chatId] = at ?? DateTime.now().millisecondsSinceEpoch;
+    _pinned.remove(chatId);
+    notifyListeners();
+    return _save();
+  }
+}
+
+/// The app-wide chat list preferences.
+final chatPrefs = ChatPrefs();

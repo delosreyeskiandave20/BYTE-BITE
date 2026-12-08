@@ -5,6 +5,7 @@ import '../data/price_format.dart';
 import '../data/saved_shop.dart';
 import '../data/shop_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/mechanic_badge.dart';
 import '../widgets/offline_widgets.dart';
 import '../widgets/shop_reviews.dart';
 import '../widgets/skeleton.dart';
@@ -204,6 +205,10 @@ class _ShopListTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     RatingBadge(shopId: shop.id, shopName: shop.name),
+                    if (shop.hasMechanic) ...[
+                      const SizedBox(height: 6),
+                      const MechanicBadge(),
+                    ],
                   ],
                 ),
               ),
@@ -480,6 +485,10 @@ class _ShopHeader extends StatelessWidget {
                             shopName: shop.name,
                             onDark: true,
                           ),
+                          if (shop.hasMechanic) ...[
+                            const SizedBox(height: 6),
+                            const MechanicBadge(onDark: true),
+                          ],
                         ],
                       ),
                     ),

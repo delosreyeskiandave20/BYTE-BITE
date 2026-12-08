@@ -67,6 +67,9 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
 
+  /// "We have a mechanic": buyers see that the shop also does repairs.
+  bool _hasMechanic = false;
+
   bool _saving = false;
   bool _loadingShop = false;
   bool _sendingVerification = false;
@@ -83,6 +86,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     _descriptionController = TextEditingController(
       text: shop?.description ?? '',
     );
+    _hasMechanic = shop?.hasMechanic ?? false;
     _savedSignature = _currentSignature;
     if (shop == null && widget.store.isCloudConnected) {
       _loadExistingShop();
@@ -92,6 +96,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
   String get _currentSignature => [
     _nameController.text,
     _descriptionController.text,
+    '$_hasMechanic',
   ].map((value) => value.trim()).join('\u0000');
 
   bool get _hasUnsavedChanges => _currentSignature != _savedSignature;
@@ -109,6 +114,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
         if (_descriptionController.text.isEmpty) {
           _descriptionController.text = shop.description;
         }
+        _hasMechanic = shop.hasMechanic;
       }
       _savedSignature = _currentSignature;
     } catch (error) {
@@ -137,6 +143,7 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
         name: _nameController.text,
         location: _shopLocation,
         description: _descriptionController.text,
+        hasMechanic: _hasMechanic,
       );
       _savedSignature = _currentSignature;
       return true;
@@ -465,37 +472,6 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
     }
   }
 
-  Future<void> _deleteShop() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const AppText('Delete shop?'),
-        content: const AppText(
-          'Delete your shop profile and all of its products? This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const AppText('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            child: const AppText('Delete shop'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    try {
-      await widget.store.deleteShop(ownerEmail: widget.ownerEmail);
-      if (!mounted) return;
-      widget.onDone();
-    } catch (error) {
-      if (mounted) _showError(error, action: 'delete your shop');
-    }
-  }
-
   Future<void> _sendVerificationEmail() async {
     setState(() => _sendingVerification = true);
     try {
@@ -661,6 +637,32 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
                           border: OutlineInputBorder(),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.line),
+                        ),
+                        child: SwitchListTile(
+                          key: const ValueKey('shop-has-mechanic'),
+                          value: _hasMechanic,
+                          onChanged: _saving
+                              ? null
+                              : (value) => setState(() => _hasMechanic = value),
+                          secondary: const Icon(
+                            Icons.build_rounded,
+                            color: AppColors.primary,
+                          ),
+                          title: const AppText(
+                            'We have a mechanic',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          subtitle: const AppText(
+                            'Buyers see that your shop also repairs '
+                            'motorcycles and fits parts.',
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -729,21 +731,6 @@ class _ShopOwnerDashboardPageState extends State<ShopOwnerDashboardPage> {
                         : const AppText('Done'),
                   ),
                 ),
-                if (shop != null) ...[
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextButton.icon(
-                      onPressed: _saving ? null : _deleteShop,
-                      icon: const Icon(Icons.delete_outline),
-                      label: const AppText('Delete shop'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.danger,
-                        minimumSize: const Size.fromHeight(46),
-                      ),
-                    ),
-                  ),
-                ],
               ],
             );
           },

@@ -226,6 +226,78 @@ void main() {
     expect(find.text('Latest'), findsOneWidget);
   });
 
+  test('a sign-in logged out from another device signs this one out', () async {
+    final history = InMemoryLoginHistory();
+    final store = ShopStore(ownerAuth: FakeOwnerAuth(), loginHistory: history);
+    addTearDown(store.dispose);
+    await store.createOwner(
+      name: 'Owner',
+      email: _owner,
+      password: 'temporary123',
+    );
+    await pumpEventQueue();
+    final uid = store.signedInAccount!.uid;
+    final sessionId = store.loginSessionId;
+    expect(sessionId, isNotNull);
+
+    // Another device of the same seller logs this one out.
+    await history.end(uid, sessionId!);
+    await pumpEventQueue();
+    expect(store.signedInAccount, isNull);
+    expect(store.takeLoggedOutRemotely(), isTrue);
+    expect(store.takeLoggedOutRemotely(), isFalse);
+  });
+
+  test('logging out marks the sign-in as logged out', () async {
+    final history = InMemoryLoginHistory();
+    final store = ShopStore(ownerAuth: FakeOwnerAuth(), loginHistory: history);
+    addTearDown(store.dispose);
+    await store.createOwner(
+      name: 'Owner',
+      email: _owner,
+      password: 'temporary123',
+    );
+    await pumpEventQueue();
+    final uid = store.signedInAccount!.uid;
+    await store.signOut();
+    expect((await history.watch(uid).first).single.isEnded, isTrue);
+    expect(store.takeLoggedOutRemotely(), isFalse);
+  });
+
+  testWidgets('login history logs out another device', (tester) async {
+    _tallScreen(tester);
+    final history = InMemoryLoginHistory();
+    final store = ShopStore(ownerAuth: FakeOwnerAuth(), loginHistory: history);
+    addTearDown(store.dispose);
+    await tester.runAsync(() async {
+      await store.createOwner(
+        name: 'Owner',
+        email: _owner,
+        password: 'temporary123',
+      );
+      await pumpEventQueue();
+      // A sign-in from some other phone.
+      await history.record(
+        store.signedInAccount!.uid,
+        place: 'Cebu City, Cebu',
+        device: 'Android',
+      );
+    });
+    await tester.pumpWidget(MaterialApp(home: LoginHistoryPage(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('This device'), findsOneWidget);
+    expect(find.text('Log out'), findsOneWidget);
+
+    await tester.tap(find.text('Log out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('login-log-out-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Logged out'), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-log-out-others')), findsNothing);
+    // This device is still signed in.
+    expect(store.signedInAccount, isNotNull);
+  });
+
   testWidgets('login history asks a signed-out user to sign in', (
     tester,
   ) async {
@@ -288,7 +360,9 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HelpPage()));
     await tester.tap(find.text('What works offline?'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('work without signal'), findsOneWidget);
+    expect(find.textContaining('saved shop still work'), findsOneWidget);
+    // Every answer comes with a screenshot.
+    expect(find.text('Tap the picture to zoom'), findsOneWidget);
   });
 
   testWidgets('Settings and Support group their items', (tester) async {

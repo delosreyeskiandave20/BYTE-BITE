@@ -37,6 +37,27 @@ Future<ShopStore> _storeWithShop({
 }
 
 void main() {
+  test('a shop remembers that it has a mechanic', () async {
+    final store = await _storeWithShop();
+    expect(store.shopForOwner(_owner)!.hasMechanic, isFalse);
+    await store.saveShop(
+      ownerEmail: _owner,
+      name: 'Test Parts Shop',
+      location: 'Oroquieta City, Misamis Occidental',
+      description: '',
+      hasMechanic: true,
+    );
+    expect(store.shopForOwner(_owner)!.hasMechanic, isTrue);
+    // Saving other details later keeps it.
+    await store.saveShop(
+      ownerEmail: _owner,
+      name: 'Renamed Shop',
+      location: 'Oroquieta City, Misamis Occidental',
+      description: '',
+    );
+    expect(store.shopForOwner(_owner)!.hasMechanic, isTrue);
+  });
+
   testWidgets('owner login submits email and password', (
     WidgetTester tester,
   ) async {

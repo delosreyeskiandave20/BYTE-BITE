@@ -179,6 +179,7 @@ class SavedShopStore extends ChangeNotifier {
     'bannerUrl': shop.bannerUrl,
     if (shop.hasLocation) 'latitude': shop.latitude,
     if (shop.hasLocation) 'longitude': shop.longitude,
+    if (shop.hasMechanic) 'hasMechanic': true,
     'products': [for (final product in shop.products) product.toMap()],
   };
 
@@ -197,6 +198,7 @@ class SavedShopStore extends ChangeNotifier {
       bannerUrl: data['bannerUrl'] as String? ?? '',
       latitude: (data['latitude'] as num?)?.toDouble(),
       longitude: (data['longitude'] as num?)?.toDouble(),
+      hasMechanic: data['hasMechanic'] == true,
       products: [
         for (final item in (data['products'] as List<dynamic>? ?? const []))
           if (item is Map<String, dynamic>) ShopProduct.fromMap('', item),

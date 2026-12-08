@@ -4,6 +4,7 @@ import '../data/price_format.dart';
 import '../data/saved_shop.dart';
 import '../models/shop.dart';
 import '../theme/app_theme.dart';
+import '../widgets/mechanic_badge.dart';
 import '../l10n/app_text.dart';
 import '../data/sort_az.dart';
 
@@ -187,6 +188,10 @@ class SavedShopPage extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (shop.hasMechanic) ...[
+                  const SizedBox(height: 8),
+                  const MechanicBadge(detailed: true),
+                ],
                 const SizedBox(height: 12),
               ],
             ),

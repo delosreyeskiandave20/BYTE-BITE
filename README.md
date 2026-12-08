@@ -10,7 +10,7 @@ MotoScan is a Flutter catalog and marketplace app for motorcycles, parts, and ac
 - **Parts by motorcycle** — drill down by brand, model, and variant.
 - **Shop tab** — public marketplace listing shop profiles, locations, products, prices, stock, and categories, with links to Shopee and Lazada.
 - **Buy options** — show matching in-stock local shops first, then marketplaces.
-- **Scan tab** — capture or upload a photo for preview. AI part recognition is intentionally not connected yet; the UI states this limitation.
+- **Scan tab** — capture or upload a photo, identify motorcycle parts with Gemini through Firebase AI Logic, and search the parts library for matches.
 - **Shop owner dashboard** — create and edit a shop profile, add products, edit product name/category/description/price/quantity/image URL, delete products, delete a shop, and sign out.
 
 ## Authentication model
@@ -69,6 +69,19 @@ firebase deploy --only firestore:rules
 flutter build web
 firebase deploy --only hosting
 ```
+
+### AI part recognition
+
+Enable **AI Logic** in the Firebase console, choose the Gemini Developer API, and keep App Check enforcement enabled. The Scan tab uses Firebase AI Logic to identify the part in a photo; if Firebase is unavailable, the photo preview and manual parts search still work.
+
+For private sideloaded Android testing, register an App Check debug token for the Android Firebase app and build with it:
+
+```bash
+firebase appcheck:debugtokens:create --app <android-app-id> --display-name "MotoScan private test"
+flutter build apk --release --dart-define=APPCHECK_ANDROID_DEBUG_TOKEN=<registered-token>
+```
+
+The debug token is embedded in the APK and can be extracted from it. Keep this APK private, apply Firebase AI Logic rate limits, and delete the debug token when testing is finished. Public releases should use Play Integrity with distribution through Google Play.
 
 ## Tests and CI
 

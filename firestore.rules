@@ -47,7 +47,8 @@ service cloud.firestore {
           'lastEditedAt',
           'bannerUrl',
           'latitude',
-          'longitude'
+          'longitude',
+          'hasMechanic'
         ])
         && data.keys().hasAll([
           'ownerEmailHash',
@@ -72,6 +73,8 @@ service cloud.firestore {
         && data.description.size() <= 2000
         && (!('contact' in data)
           || (data.contact is string && data.contact.size() <= 120))
+        // Optional: the shop has a mechanic and also does repairs.
+        && (!('hasMechanic' in data) || data.hasMechanic is bool)
         // Optional: the seller's own Shopee or Lazada store link.
         && (!('marketplaceUrl' in data)
           || (data.marketplaceUrl is string
@@ -254,8 +257,9 @@ service cloud.firestore {
 
     // ---- Seller login history ----
     // owners/{uid}/logins: when, the town (never exact coordinates) and the
-    // device of each sign-in. Only the seller reads or adds their own, the
-    // time is the server's, and entries can never be changed or removed.
+    // device of each sign-in. Only the seller reads or adds their own, and
+    // the time is the server's. The one change allowed is the seller marking
+    // a sign-in logged out (endedAt), once; entries can never be removed.
     match /owners/{uid}/logins/{loginId} {
       allow read: if isRealOwner(uid);
       allow create: if isRealOwner(uid)
@@ -266,7 +270,12 @@ service cloud.firestore {
         && request.resource.data.place.size() <= 120
         && request.resource.data.device is string
         && request.resource.data.device.size() <= 40;
-      allow update, delete: if false;
+      allow update: if isRealOwner(uid)
+        && !('endedAt' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['endedAt'])
+        && request.resource.data.endedAt == request.time;
+      allow delete: if false;
     }
 
     // ---- Problem reports ----
@@ -324,7 +333,9 @@ service cloud.firestore {
           'lastSentAt',
           'updatedAt',
           'buyerUnread',
-          'sellerUnread'
+          'sellerUnread',
+          'blockedBySeller',
+          'blockedByBuyer'
         ])
         && data.keys().hasAll([
           'shopId',
@@ -351,7 +362,15 @@ service cloud.firestore {
         && (!('lastSentAt' in data) || data.lastSentAt is timestamp)
         && data.updatedAt is int
         && data.buyerUnread is int && data.buyerUnread >= 0
-        && data.sellerUnread is int && data.sellerUnread >= 0;
+        && data.sellerUnread is int && data.sellerUnread >= 0
+        && (!('blockedBySeller' in data) || data.blockedBySeller is bool)
+        && (!('blockedByBuyer' in data) || data.blockedByBuyer is bool);
+    }
+
+    // Either side may block the other; while blocked, nobody sends.
+    function notBlocked() {
+      return resource.data.get('blockedBySeller', false) == false
+        && resource.data.get('blockedByBuyer', false) == false;
     }
 
     // The new message named by the summary exists after this write and says
@@ -393,11 +412,14 @@ service cloud.firestore {
           .data.verified == true
         && request.resource.data.buyerUnread == 0
         && request.resource.data.sellerUnread == 1
+        && !('blockedBySeller' in request.resource.data)
+        && !('blockedByBuyer' in request.resource.data)
         && summaryMatchesNewMessage(chatId);
 
       // Members either send a message (the summary moves to it and the other
-      // side's unread count goes up by exactly one) or mark their own side
-      // read. Who is in the chat never changes.
+      // side's unread count goes up by exactly one), mark their own side
+      // read, or block / unblock the other person. Who is in the chat never
+      // changes.
       allow update: if isChatMember(resource.data)
         && validChat()
         && (
@@ -408,6 +430,7 @@ service cloud.firestore {
               'lastSentAt', 'updatedAt', 'sellerUnread'
             ])
             && request.resource.data.sellerUnread == resource.data.sellerUnread + 1
+            && notBlocked()
             && notTooSoon()
             && summaryMatchesNewMessage(chatId))
           // Send: seller.
@@ -417,6 +440,7 @@ service cloud.firestore {
               'updatedAt', 'buyerUnread'
             ])
             && request.resource.data.buyerUnread == resource.data.buyerUnread + 1
+            && notBlocked()
             && notTooSoon()
             && summaryMatchesNewMessage(chatId))
           // Mark read: only your own unread count, only to zero.
@@ -428,6 +452,13 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['sellerUnread'])
             && request.resource.data.sellerUnread == 0)
+          // Block or unblock: only your own side's block.
+          || (isBuyerOf(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['blockedByBuyer']))
+          || (!isBuyerOf(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['blockedBySeller']))
           // The seller edits or deletes their latest message: the preview
           // follows the message's new text, in the same batch.
           || (!isBuyerOf(resource.data)
