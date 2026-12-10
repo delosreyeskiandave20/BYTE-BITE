@@ -1,5 +1,5 @@
 // Loads the Firebase JS SDK here so FlutterFire does not inject inline
-// scripts, which lets the CSP drop 'unsafe-inline' from script-src.
+// scripts, which lets script-src in the CSP leave out 'unsafe-inline'.
 // FIREBASE_JS_VERSION must equal supportedFirebaseJsSdkVersion in the
 // firebase_core_web package that pubspec.lock pins.
 const FIREBASE_JS_VERSION = '13.1.0';
