@@ -1,9 +1,11 @@
 // Loads the Firebase JS SDK here so FlutterFire does not inject inline
 // scripts, which lets script-src in the CSP leave out 'unsafe-inline'.
-// FIREBASE_JS_VERSION must equal supportedFirebaseJsSdkVersion in the
-// firebase_core_web package that pubspec.lock pins.
+// The SDK is served by this site: scripts/vendor_firebase.py copies it
+// into web/firebasejs/. FIREBASE_JS_VERSION must equal
+// supportedFirebaseJsSdkVersion in the firebase_core_web package that
+// pubspec.lock pins, and the copied version.
 const FIREBASE_JS_VERSION = '13.1.0';
-const base = `https://www.gstatic.com/firebasejs/${FIREBASE_JS_VERSION}/`;
+const base = new URL(`firebasejs/${FIREBASE_JS_VERSION}/`, import.meta.url).href;
 
 try {
   // firebase-app.js first: the other bundles import it.
