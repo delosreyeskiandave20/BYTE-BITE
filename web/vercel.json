@@ -42,7 +42,33 @@
       ]
     },
     {
-      "source": "/(index.html|firebase-init.js|flutter_bootstrap.js|flutter_service_worker.js|version.json|manifest.json)",
+      "source": "/((?!canvaskit/|assets/|icons/)[^.]*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/(index.html|manifest.json|version.json|robots.txt|sitemap.xml)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/(flutter_bootstrap.js|flutter.js|firebase-init.js|main.dart.js|flutter_service_worker.js)",
       "headers": [
         {
           "key": "Cache-Control",
